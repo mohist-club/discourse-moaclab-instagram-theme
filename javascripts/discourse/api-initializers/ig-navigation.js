@@ -63,6 +63,7 @@ export default apiInitializer((api) => {
         ensureRail(api, siteSettings);
         syncActive();
       }
+      syncRailLogo(api);
     }
 
     // Stories only on the home page, as on instagram.com
@@ -117,6 +118,10 @@ export default apiInitializer((api) => {
   };
 
   api.onPageChange(ensure);
+  // the system colour mode changed: swap the rail logo to match
+  window
+    .matchMedia?.("(prefers-color-scheme: dark)")
+    ?.addEventListener?.("change", () => syncRailLogo(api));
   // widened past 1160px: the right column now has room
   rightColumnQuery()?.addEventListener?.("change", (event) => {
     if (event.matches) {
@@ -163,6 +168,31 @@ function isAdminPage() {
   );
 }
 
+// A rail logo image's light and dark files; syncRailLogo picks one
+function setLogoSources(img, light, dark) {
+  img.dataset.igLight = light;
+  if (dark) {
+    img.dataset.igDark = dark;
+  }
+}
+
+// The rail logo follows Discourse's colour mode: the dark files (logo dark,
+// logo small dark) while dark mode is on, whether forced or from the system
+function syncRailLogo(api) {
+  const images = document.querySelectorAll(`#${RAIL_ID} img[data-ig-dark]`);
+  if (!images.length) {
+    return;
+  }
+  const dark = !!api.container.lookup("service:interface-color")
+    ?.darkModeActive;
+  images.forEach((img) => {
+    const src = dark ? img.dataset.igDark : img.dataset.igLight;
+    if (src && img.getAttribute("src") !== src) {
+      img.setAttribute("src", src);
+    }
+  });
+}
+
 function ensureRail(api, siteSettings) {
   const sections = document.querySelector(".sidebar-wrapper .sidebar-sections");
   if (!sections) {
@@ -185,6 +215,9 @@ function ensureRail(api, siteSettings) {
   const title = siteSettings?.title || "Moaclab";
   const smallUrl = siteSettings?.site_logo_small_url;
   const fullUrl = siteSettings?.site_logo_url;
+  // the dark versions, when the site has them (logo dark / logo small dark)
+  const smallDarkUrl = siteSettings?.site_logo_small_dark_url;
+  const fullDarkUrl = siteSettings?.site_logo_dark_url;
   const useFull = !!fullUrl && fullUrl !== smallUrl;
   logo.className = `ig-logo ${useFull ? "ig-logo--full" : "ig-logo--text"}`;
   logo.setAttribute("aria-label", title);
@@ -194,6 +227,7 @@ function ensureRail(api, siteSettings) {
   if (smallUrl || fullUrl) {
     const img = document.createElement("img");
     img.src = smallUrl || fullUrl;
+    setLogoSources(img, smallUrl || fullUrl, smallDarkUrl || fullDarkUrl);
     img.alt = "";
     img.width = img.height = 28; // drawn at 28px (sidebar.scss)
     img.decoding = "async";
@@ -209,6 +243,7 @@ function ensureRail(api, siteSettings) {
   if (useFull) {
     const img = document.createElement("img");
     img.src = fullUrl;
+    setLogoSources(img, fullUrl, fullDarkUrl);
     img.alt = "";
     img.decoding = "async";
     // the file's own size as width / height (the CSS draws it 40px tall,
@@ -364,10 +399,12 @@ function accountGroups(user, api) {
         toggle: true,
         checked: () => !!interfaceColor.darkModeActive,
         // Discourse's own colour-mode switch (cookie + stylesheet flip)
-        onToggle: () =>
+        onToggle: () => {
           interfaceColor.darkModeActive
             ? interfaceColor.forceLightMode()
-            : interfaceColor.forceDarkMode(),
+            : interfaceColor.forceDarkMode();
+          syncRailLogo(api);
+        },
       }
     : null;
   const allCategories = {
