@@ -127,6 +127,7 @@ RSpec.describe "Instagram theme", unless: MEASUREMENT_RUN do
   describe "studio page" do
     fab!(:parent) { Fabricate(:category, name: "Keyboards") }
     fab!(:studio) { Fabricate(:category, name: "Newone", parent_category: parent) }
+    fab!(:works_tag) { Fabricate(:tag, name: "作品") }
     fab!(:studio_topic) do
       Fabricate(:topic, category: studio).tap { |topic| Fabricate(:post, topic: topic) }
     end
@@ -173,13 +174,15 @@ RSpec.describe "Instagram theme", unless: MEASUREMENT_RUN do
       expect(page).to have_no_css(".topic-list")
     end
 
-    it "shows no links for a studio without an entry" do
+    it "shows no links for a studio without an entry, and no Works tab without its tag" do
       update_setting(:instagram_studio_links, [])
+      works_tag.destroy!
 
       visit(studio.url)
 
-      expect(page).to have_css(".ig-studio")
+      expect(page).to have_css(".ig-studio__tab", count: 3)
       expect(page).to have_no_css(".ig-studio__links")
+      expect(page).to have_no_css(".ig-studio__tab--works")
     end
   end
 

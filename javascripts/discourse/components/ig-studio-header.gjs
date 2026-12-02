@@ -31,6 +31,19 @@ const MEMBER_PREVIEW = 3;
 const HIGHLIGHTS_MAX = 8;
 const studioCache = new Map();
 const aboutCache = new Map();
+let worksTagCheck = null; // { name, promise }: does the Works tag exist?
+
+function worksTagExists(name) {
+  if (worksTagCheck?.name !== name) {
+    worksTagCheck = {
+      name,
+      promise: ajax(`/tag/${encodeURIComponent(name)}/info.json`)
+        .then(() => true)
+        .catch(() => false),
+    };
+  }
+  return worksTagCheck.promise;
+}
 
 // only plain web links are rendered (a setting could hold anything)
 function webUrl(value) {
@@ -132,6 +145,7 @@ export default class IgStudioHeader extends Component {
   @tracked aboutFor = null;
   @tracked aboutHtml = null;
   @tracked aboutLoading = false;
+  @tracked worksAvailable = false;
 
   get category() {
     return this.args.category;
@@ -221,18 +235,31 @@ export default class IgStudioHeader extends Component {
     return String(settings.instagram_studio_works_tag || "").trim();
   }
 
+  // the tab shows only once the tag exists (a missing tag's page is a 404)
   get worksUrl() {
-    return this.worksTag
+    return this.worksTag && this.worksAvailable
       ? `/tags${this.category.url}/${encodeURIComponent(this.worksTag)}`
       : null;
   }
 
+  checkWorksTag = modifier(() => {
+    const name = this.worksTag;
+    if (!this.show || !name) {
+      return;
+    }
+    worksTagExists(name).then((exists) => {
+      if (!this.isDestroying && !this.isDestroyed) {
+        this.worksAvailable = exists;
+      }
+    });
+  });
+
+  // Discourse rewrites /tags/c/…/<name> to /<slug>/<id>: compare names
   get onWorks() {
-    const route = this.router.currentRoute;
     return (
       !!this.worksTag &&
       /^tags?\./.test(this.router.currentRouteName || "") &&
-      route?.params?.tag_id === this.worksTag
+      this.discovery?.tag?.name === this.worksTag
     );
   }
 
@@ -469,6 +496,7 @@ export default class IgStudioHeader extends Component {
       <section
         class="ig-studio {{if this.coverUrl 'ig-studio--cover'}}"
         {{this.loadStudio}}
+        {{this.checkWorksTag}}
       >
         {{#if this.coverUrl}}
           <div class="ig-studio__cover" style={{this.coverStyle}}></div>
