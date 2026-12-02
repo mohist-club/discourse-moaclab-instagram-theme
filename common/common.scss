@@ -40,6 +40,7 @@ body:not(.admin-interface) {
 @import "custom-services";
 @import "custom-services-profile";
 @import "cad-viewer";
+@import "desktop-app";
 
 html:not(:has(> body.admin-interface)) {
   background: var(--ig-page);

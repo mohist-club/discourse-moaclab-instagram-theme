@@ -2,6 +2,7 @@ import { ajax } from "discourse/lib/ajax";
 import { apiInitializer } from "discourse/lib/api";
 import Category from "discourse/models/category";
 import { i18n } from "discourse-i18n";
+import { isDesktopAppActive } from "../lib/ig-desktop-app";
 import { isStudiosPath, studiosPath } from "../lib/ig-studios";
 
 // Instagram desktop shell:
@@ -74,9 +75,20 @@ export default apiInitializer((api) => {
     }
 
     // Explore, the studios page and private messages use the full width
-    if (explore || isStudiosPath() || isMessagesPath()) {
+    if (
+      explore ||
+      isStudiosPath() ||
+      isMessagesPath() ||
+      isDesktopAppActive()
+    ) {
       document.querySelector(".ig-right")?.remove();
-    } else if (settings.instagram_right_sidebar && desktop && wideEnough()) {
+    } else if (
+      settings.instagram_right_sidebar &&
+      desktop &&
+      wideEnough() &&
+      // the desktop client's sidebar takes the width the column would need
+      !isDesktopAppActive()
+    ) {
       // below 1160px the column is hidden (right-sidebar.scss): don't
       // build it, fetch its data or load its images
       ensureRightSidebar(api, siteSettings);
@@ -323,10 +335,15 @@ function ensureRail(api, siteSettings) {
   }
   rail.append(nav);
 
+  // the desktop client's sidebar also lists the boards and the tools
+  const site = api.container.lookup("service:site");
+  if (isDesktopAppActive()) {
+    rail.append(desktopAppSections(site));
+  }
+
   // bottom group, like Instagram's "More" + "Also from Meta":
   //   更多       -> account menu (settings, activity, bookmarks, sign out)
   //   社区与工具 -> 活动 / 资源 categories, then the sidebar's tools section
-  const site = api.container.lookup("service:site");
   appCategories(site);
   const foot = document.createElement("div");
   foot.className = "ig-rail-foot";
@@ -362,6 +379,67 @@ function railLink(it) {
 
   a.append(ico, label);
   return a;
+}
+
+// ---- desktop client sidebar (design A): 板块 and 工具 under the nav ----
+const DESKTOP_APP_BOARDS = 8;
+
+function desktopAppSections(site) {
+  const wrap = document.createElement("div");
+  wrap.className = "ig-app-sections";
+
+  const uncategorized = site?.uncategorized_category_id;
+  const boards = (site?.categories || [])
+    .filter((c) => !c.parent_category_id && c.id !== uncategorized)
+    .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+    .slice(0, DESKTOP_APP_BOARDS)
+    .map((c) => {
+      const href = c.url || categoryUrl(c, null);
+      return {
+        href,
+        label: (c.name || "").trim(),
+        nativeIcon: categoryIcon(c, href),
+      };
+    })
+    .filter((it) => it.label);
+  if (boards.length) {
+    boards.push({ href: "/categories", label: t("desktop_app.all_boards") });
+    wrap.append(desktopAppSection(t("desktop_app.boards"), boards));
+  }
+
+  const tools = toolLinks();
+  if (tools.links.length) {
+    wrap.append(
+      desktopAppSection(tools.name || t("desktop_app.tools"), tools.links)
+    );
+  }
+  return wrap;
+}
+
+function desktopAppSection(title, items) {
+  const section = document.createElement("div");
+  section.className = "ig-app-section";
+  const heading = document.createElement("div");
+  heading.className = "ig-app-section__title";
+  heading.textContent = title;
+  section.append(heading);
+  for (const it of items) {
+    const a = document.createElement("a");
+    a.className = "ig-rail-link ig-rail-link--sub";
+    a.href = it.href;
+    const ico = document.createElement("span");
+    ico.className = "ig-more-native-ico";
+    ico.setAttribute("aria-hidden", "true");
+    if (it.nativeIcon) {
+      ico.append(it.nativeIcon.cloneNode(true));
+    }
+    const label = document.createElement("span");
+    label.className = "ig-rail-label";
+    label.textContent = it.label;
+    a.append(ico, label);
+    section.append(a);
+  }
+  return section;
 }
 
 // ---- floating menus (Instagram-style "More" panel) ----
