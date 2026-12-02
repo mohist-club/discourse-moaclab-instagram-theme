@@ -9,6 +9,20 @@
 //     inbox switcher as a compact row, rows edge to edge.
 // =========================================================
 
+// desktop: no right column (ig-navigation.js), the page as wide as the
+// Explore grid — 1136px plus 20px gutters (explore.scss); beats the
+// feed's 630px discovery column
+@media (width >= 768px) {
+  body.ig-desktop-shell.user-messages-page[class]:not(.admin-interface)
+    #main-outlet {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 1176px;
+    margin: 0 auto;
+    padding-inline: 20px;
+  }
+}
+
 // the list carries rows, not table columns
 body.user-messages-page:not(.admin-interface) {
   .topic-list:not(.bulk-select-enabled) {

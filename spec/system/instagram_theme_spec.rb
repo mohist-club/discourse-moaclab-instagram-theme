@@ -249,5 +249,16 @@ RSpec.describe "Instagram theme", unless: MEASUREMENT_RUN do
       expect(page).to have_css(".ig-right__sugg a.ig-right__user[href^='/u/']")
       expect(page).to have_no_css(".ig-right__sugg .ig-right__follow")
     end
+
+    it "is left out of the private messages inbox" do
+      visit("/latest")
+      expect(page).to have_css(".ig-right__sugg")
+
+      visit("/u/#{user.username}/messages")
+
+      expect(page).to have_css("body.user-messages-page")
+      expect(page).to have_no_css(".ig-right")
+      expect(page).to have_no_css("body.ig-rightcol")
+    end
   end
 end

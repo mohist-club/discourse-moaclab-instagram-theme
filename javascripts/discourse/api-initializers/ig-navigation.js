@@ -72,8 +72,8 @@ export default apiInitializer((api) => {
       document.querySelector(".ig-stories")?.remove();
     }
 
-    // Explore and the studios page use the full width
-    if (explore || isStudiosPath()) {
+    // Explore, the studios page and private messages use the full width
+    if (explore || isStudiosPath() || isMessagesPath()) {
       document.querySelector(".ig-right")?.remove();
     } else if (settings.instagram_right_sidebar && desktop && wideEnough()) {
       // below 1160px the column is hidden (right-sidebar.scss): don't
@@ -1191,6 +1191,12 @@ function railLabel(key) {
 }
 
 // ---- Instagram right column: current user + suggestions + footer ----
+
+// /u/<username>/messages and its inboxes: Instagram's inbox has no right
+// column
+function isMessagesPath() {
+  return /^\/u\/[^/]+\/messages(\/|$)/.test(window.location.pathname);
+}
 
 function ensureRightSidebar(api, siteSettings) {
   // Inject as a sibling of #main-outlet inside #main-outlet-wrapper so it
