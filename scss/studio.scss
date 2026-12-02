@@ -484,11 +484,7 @@ body.ig-studio-about-open #main-outlet {
 }
 
 // ---- posts grid (the Explore grid, studio.scss overrides) ----
-// the grid is as wide as Instagram's profile grid: 1136px plus the
-// 20px gutters, wider than the 975px explore column
 body.ig-explore.ig-studio-page:not(.admin-interface) #main-outlet {
-  max-width: 1176px;
-
   .topic-list {
     margin-top: 0;
   }

@@ -3,7 +3,7 @@
 // instagram_explore_category and its subcategories
 // (body.ig-explore, set in ig-navigation.js).
 //
-// 975px column, 3 equal columns, 4px gaps, square tiles; in
+// 1176px column (1136px grid), 3 equal columns, 4px gaps, square tiles; in
 // every ten tiles one tall (1×2) tile: the 3rd on the right, the
 // 6th on the left. Tiles show only the image (text-only topics:
 // title + excerpt on grey). Hover: 40% black with the title and
@@ -17,10 +17,11 @@
 }
 
 body.ig-explore:not(.admin-interface) {
+  // 1136px grid plus 20px gutters, as wide as Instagram's profile grid
   #main-outlet {
     box-sizing: border-box;
     width: 100%;
-    max-width: 975px;
+    max-width: 1176px;
     margin: 0 auto;
     padding-inline: 20px;
   }
