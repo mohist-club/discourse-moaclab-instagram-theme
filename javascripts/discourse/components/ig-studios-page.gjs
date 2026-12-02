@@ -403,6 +403,7 @@ export default class IgStudiosPage extends Component {
             type="button"
             class="ig-sp__tab {{if this.onRecent 'is-active'}}"
             data-tab="recent"
+            title={{t "tab_recent"}}
             aria-pressed={{if this.onRecent "true" "false"}}
             {{on "click" (fn this.setTab "recent")}}
           >
@@ -416,6 +417,7 @@ export default class IgStudiosPage extends Component {
             type="button"
             class="ig-sp__tab {{if this.onAll 'is-active'}}"
             data-tab="all"
+            title={{t "tab_all"}}
             aria-pressed={{if this.onAll "true" "false"}}
             {{on "click" (fn this.setTab "all")}}
           >
@@ -430,6 +432,7 @@ export default class IgStudiosPage extends Component {
               type="button"
               class="ig-sp__tab {{if this.onFollowing 'is-active'}}"
               data-tab="following"
+              title={{t "tab_following"}}
               aria-pressed={{if this.onFollowing "true" "false"}}
               {{on "click" (fn this.setTab "following")}}
             >

@@ -3,8 +3,8 @@
 // instagram_explore_category and its subcategories
 // (body.ig-explore, set in ig-navigation.js).
 //
-// 1176px column (1136px grid), 4 equal columns of 3:4 tiles, 2px gaps,
-// 4px outer corners, no tall tiles (Instagram 2026; 3 columns edge to
+// 1176px column (--ig-grid-width 1136px grid), 4 equal columns of 3:4
+// tiles, --ig-grid-gap gaps, --ig-grid-radius outer corners, no tall tiles (Instagram 2026; 3 columns edge to
 // edge on phones). Tiles show only the image (text-only topics:
 // title + excerpt on grey). Hover: 40% black with the title and
 // white heart / comment counts. No stories, no right column.
@@ -21,7 +21,7 @@ body.ig-explore:not(.admin-interface) {
   #main-outlet {
     box-sizing: border-box;
     width: 100%;
-    max-width: 1176px;
+    max-width: calc(var(--ig-grid-width) + 40px);
     margin: 0 auto;
     padding-inline: 20px;
   }
@@ -39,10 +39,10 @@ body.ig-explore:not(.admin-interface) {
   .topic-list tbody {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 2px;
+    gap: var(--ig-grid-gap);
     overflow: hidden;
     border: 0;
-    border-radius: 4px;
+    border-radius: var(--ig-grid-radius);
   }
 
   .topic-list-item {
@@ -214,7 +214,7 @@ body.ig-topic-style:not(.admin-interface) .more-topics__container {
   }
 }
 
-// phones: Instagram's mobile Explore, edge to edge with 2px gaps
+// phones: Instagram's mobile Explore, edge to edge
 @media (width < 768px) {
   body.ig-explore:not(.admin-interface) {
     #main-outlet {
