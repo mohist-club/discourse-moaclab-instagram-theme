@@ -1,7 +1,8 @@
 // =========================================================
 // Explore search (instagram_explore_search) — Instagram's search
 // field and results panel on the Explore category's page.
-//   field: 44px, 12px radius, grey, glass icon, round clear button
+//   field: 640px centred above the grid, 40px pill, grey, glass icon,
+//          round clear button
 //   panel: elevated, 16px radius; "Recent" + "Clear all"; rows of
 //          44px avatar · 14/600 title · grey subtitle; hover grey
 // The category heading and list controls give way to it.
@@ -20,7 +21,8 @@ body.ig-explore-search-page #main-outlet {
 .ig-search {
   position: relative;
   z-index: 50;
-  margin: calc(var(--ig-feed-top, 8px) + 8px) 0 20px;
+  max-width: 640px;
+  margin: calc(var(--ig-feed-top, 8px) + 8px) auto 20px;
   color: var(--ig-ink);
 }
 
@@ -28,15 +30,15 @@ body.ig-explore-search-page #main-outlet {
   position: relative;
   display: flex;
   align-items: center;
-  height: 44px;
+  height: 40px;
   padding: 0 12px 0 44px;
-  border-radius: 12px;
+  border-radius: 20px;
   background: var(--ig-btn-secondary);
 }
 
 .ig-search__icon {
   position: absolute;
-  top: 12px;
+  top: 10px;
   left: 16px;
   width: 20px;
   height: 20px;
@@ -108,7 +110,7 @@ body.ig-explore-search-page #main-outlet {
 // ---- panel ----
 .ig-search__panel {
   position: absolute;
-  top: 52px;
+  top: 48px;
   right: 0;
   left: 0;
   max-height: min(70vh, 560px);
@@ -284,6 +286,7 @@ body.ig-explore-search-page #main-outlet {
     display: flex;
     gap: 12px;
     align-items: center;
+    max-width: none;
     margin: 0;
     padding: 8px 16px;
     background: var(--ig-page);
