@@ -37,10 +37,16 @@
     "ig-customize": "assets/ig-customize.svg",
     "ig-studio": "assets/ig-studio.svg",
     "ig-studio-filled": "assets/ig-studio-filled.svg",
-    "ig-clock": "assets/ig-clock.svg"
+    "ig-clock": "assets/ig-clock.svg",
+    "ig-grid-filled": "assets/ig-grid-filled.svg",
+    "ig-works": "assets/ig-works.svg",
+    "ig-info": "assets/ig-info.svg",
+    "ig-chat": "assets/ig-chat.svg",
+    "ig-globe": "assets/ig-globe.svg",
+    "ig-pin": "assets/ig-pin.svg"
   },
   "name": "Moaclab Instagram",
-  "theme_version": "1.43.1",
+  "theme_version": "1.44.0",
   "modifiers": {
     "serialize_topic_excerpts": true,
     "serialize_topic_op_likes_data": true,

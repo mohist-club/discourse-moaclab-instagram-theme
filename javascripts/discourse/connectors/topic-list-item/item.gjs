@@ -23,6 +23,7 @@ import { wantsNewWindow } from "discourse/lib/intercept-click";
 import DiscourseURL from "discourse/lib/url";
 import { i18n } from "discourse-i18n";
 import IgPostOptions from "../../components/ig-post-options";
+import { aboutTopicId } from "../../components/ig-studio-header";
 import {
   loadFirstPost,
   prefetchFirstPost,
@@ -127,6 +128,13 @@ export default class Item extends Component {
   // selecting (Discourse's own row has the checkboxes)
   get showCard() {
     return !!settings.card_feed && !this.args.outletArgs.bulkSelectEnabled;
+  }
+
+  // the category's own "About the … category" topic (left out of the
+  // studio grid: the studio header's About tab shows it)
+  get isCategoryAbout() {
+    const topicId = aboutTopicId(this.topic.category);
+    return !!topicId && topicId === this.topic.id;
   }
 
   // ---- private messages: an Instagram inbox row instead of a post ----
@@ -702,7 +710,9 @@ export default class Item extends Component {
     {{else if this.showCard}}
       <article
         {{on "click" this.openTopic}}
-        class="ig-post {{if this.thumbnail 'ig-post--media' 'ig-post--text'}}"
+        class="ig-post
+          {{if this.thumbnail 'ig-post--media' 'ig-post--text'}}
+          {{if this.isCategoryAbout 'ig-post--category-about'}}"
       >
         <header class="ig-post__header">
           {{#if this.poster}}
@@ -852,6 +862,11 @@ export default class Item extends Component {
               </div>
             {{/if}}
           </div>
+        {{/if}}
+
+        {{! studio grid: Instagram's pin on pinned posts }}
+        {{#if this.topic.pinned}}
+          <span class="ig-post__pin-badge" aria-hidden="true"></span>
         {{/if}}
 
         {{! grid views (Explore, suggested topics): title and counts on hover }}

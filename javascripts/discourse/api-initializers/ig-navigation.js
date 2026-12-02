@@ -735,13 +735,17 @@ function exploreHref(site) {
 // a topic list of the explore category or one of its subcategories
 function isExplorePage(site) {
   const id = exploreCategoryId();
-  const match = window.location.pathname.match(/^\/c\/(.+)$/);
+  // /c/… and a tag within a category, /tags/c/…/<tag> (a studio's Works)
+  const match = window.location.pathname.match(/^\/(tags\/)?c\/(.+)$/);
   // a subcategories page lists categories, not topics (the studios page)
-  if (!id || !match || /\/subcategories\/?$/.test(match[1])) {
+  if (!id || !match || /\/subcategories\/?$/.test(match[2])) {
     return false;
   }
   // /c/<parent>/<slug>/<id>[/l/<filter>|/none|/all]: the last number
-  const path = match[1].split("/l/")[0];
+  let path = match[2].split("/l/")[0];
+  if (match[1]) {
+    path = path.replace(/\/[^/]+\/?$/, ""); // the tag
+  }
   const current = parseInt(
     path
       .split("/")

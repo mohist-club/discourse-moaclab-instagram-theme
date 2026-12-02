@@ -23,6 +23,20 @@ en:
       instagram_post_gallery: "Feed cards show all first-post images as a carousel."
       instagram_qa_category: "Q&A category ID linked in the right column footer (default 4 = /c/faq/4)."
       instagram_studio_profile: "Studio pages open with an Instagram profile header."
+      instagram_studio_links:
+        description: "Discord and website links on each studio page, one entry per studio."
+        schema:
+          properties:
+            category:
+              label: "Studio"
+              description: "The studio's category."
+            discord:
+              label: "Discord"
+              description: "Invite link, starting with https://"
+            website:
+              label: "Website"
+              description: "Full URL, starting with https://"
+      instagram_studio_works_tag: "Tag whose topics fill a studio page's Works tab (empty: no Works tab)."
       instagram_explore_search: "Instagram search on the Explore page."
       instagram_studios_page: "The rail's Search becomes 工作室, opening the studios page with a profile header, tabs and studio cards; /categories stays native."
       new_topic_composer_height: "New-topic editor height, % of the screen (0: Discourse default)."
@@ -112,6 +126,11 @@ en:
       copied: "Link copied"
       tab_posts: "Posts"
       tab_top: "Top"
+      tab_works: "Works"
+      tab_about: "About"
+      discord: "Discord"
+      website: "Website"
+      about_empty: "No description yet."
     auth:
       close: "Close"
     rail:

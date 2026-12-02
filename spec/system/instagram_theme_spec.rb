@@ -124,6 +124,67 @@ RSpec.describe "Instagram theme", unless: MEASUREMENT_RUN do
     end
   end
 
+  describe "studio page" do
+    fab!(:parent) { Fabricate(:category, name: "Keyboards") }
+    fab!(:studio) { Fabricate(:category, name: "Newone", parent_category: parent) }
+    fab!(:studio_topic) do
+      Fabricate(:topic, category: studio).tap { |topic| Fabricate(:post, topic: topic) }
+    end
+
+    before do
+      update_setting(:instagram_suggested_categories, parent.id.to_s)
+      update_setting(:instagram_explore_category, parent.id)
+      update_setting(
+        :instagram_studio_links,
+        [
+          {
+            "category" => [studio.id],
+            "discord" => "https://discord.gg/moaclab-test",
+            "website" => "https://www.example.com/",
+          },
+        ],
+      )
+    end
+
+    it "shows the studio's links, icon tabs and its posts as a grid" do
+      visit(studio.url)
+
+      expect(page).to have_css("body.ig-studio-page.ig-explore")
+      expect(page).to have_css(
+        ".ig-studio__link--discord[href='https://discord.gg/moaclab-test']",
+      )
+      expect(page).to have_css(".ig-studio__link--website", text: "example.com")
+      expect(page).to have_css(".ig-studio__tab", count: 4)
+      expect(page).to have_css(".ig-studio__tab--posts.is-active")
+      expect(page).to have_css(
+        ".ig-studio__tab--works[href='/tags#{studio.url}/#{CGI.escape("作品")}']",
+      )
+      expect(page).to have_css(".topic-list .ig-post", text: studio_topic.title, visible: :all)
+      # the category's about topic is the About tab, not a tile
+      expect(page).to have_no_css(".topic-list-item:has(.ig-post--category-about)")
+    end
+
+    it "shows the category's about topic in the About tab" do
+      visit(studio.url)
+
+      find(".ig-studio__tab--about").click
+
+      expect(page).to have_css(".ig-studio__tab--about.is-active")
+      expect(page).to have_css("body.ig-studio-about-open")
+      expect(page).to have_css(".ig-studio__about")
+      expect(page).to have_no_css(".topic-list")
+    end
+
+    it "shows no links for a studio without an entry" do
+      update_setting(:instagram_studio_links, [])
+
+      visit(studio.url)
+
+      expect(page).to have_css(".ig-studio")
+      expect(page).to have_no_css(".ig-studio__links")
+    end
+  end
+
   describe "home stories tray" do
     fab!(:parent) { Fabricate(:category, name: "Keyboards") }
     fab!(:studios) { Fabricate.times(12, :category, parent_category: parent) }
