@@ -483,27 +483,10 @@ body.ig-studio-about-open #main-outlet {
   }
 }
 
-// ---- posts grid (the Explore grid, studio.scss overrides) ----
+// ---- posts grid (the Explore grid in explore.scss, plus the pin) ----
 body.ig-explore.ig-studio-page:not(.admin-interface) #main-outlet {
   .topic-list {
     margin-top: 0;
-  }
-
-  .topic-list tbody {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 2px;
-    overflow: hidden;
-    border-radius: 4px;
-  }
-
-  // no tall tiles: every tile is 3:4
-  .topic-list-item:nth-child(n of .topic-list-item) {
-    grid-row: auto;
-    grid-column: auto;
-  }
-
-  .topic-list-item .ig-post {
-    aspect-ratio: 3 / 4;
   }
 
   // the "About the … category" topic is the About tab
@@ -616,11 +599,6 @@ body.ig-explore.ig-studio-page:not(.admin-interface) #main-outlet {
   }
 
   body.ig-explore.ig-studio-page:not(.admin-interface) #main-outlet {
-    .topic-list tbody {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      border-radius: 0;
-    }
-
     .ig-post__pin-badge {
       top: 7px;
       right: 7px;
