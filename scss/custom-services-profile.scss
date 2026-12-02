@@ -1,0 +1,125 @@
+// =========================================================
+// /custom-services (.mlp3, a Landing Pages page with its own inline
+// <style>) on the shared profile standard (--ig-profile-*, --ig-tabs-*,
+// --ig-grid-width in color_definitions.scss), as the studios page:
+//   1136px column; 680px header with a 164px ring, 20px to the info,
+//   24px title, 15px label, 14px bio and link; 44px buttons, 14px text;
+//   784px icon-only tabs, 44px tall, the current one ink with a
+//   64 × 2px underline on a 1px line (labels kept for screen readers)
+// Phones (the page's own container query, column under 700px) keep the
+// page's layout. Selectors carry body.ig-custom-services to outrank the
+// page's `.mlp3 .x` rules.
+// =========================================================
+body.ig-custom-services:not(.admin-interface) .mlp3 {
+  max-width: calc(var(--ig-grid-width) + 40px);
+
+  @container mlp3 (width >= 700px) {
+    .mlp3-hd {
+      grid-template-columns: var(--ig-profile-ring) minmax(0, 1fr);
+      gap: 0 var(--ig-profile-info-gap);
+      max-width: var(--ig-profile-width);
+    }
+
+    .mlp3-ring {
+      width: var(--ig-profile-ring);
+      height: var(--ig-profile-ring);
+    }
+
+    .mlp3-avatar {
+      width: calc(var(--ig-profile-ring) - 6px);
+      height: calc(var(--ig-profile-ring) - 6px);
+    }
+
+    h1 {
+      font-size: var(--ig-profile-name);
+      line-height: 30px;
+    }
+
+    .mlp3-label {
+      font-size: 15px;
+    }
+
+    .mlp3-bio {
+      font-size: 14px;
+      line-height: 18px;
+    }
+
+    .mlp3-hlink {
+      font-size: 14px;
+    }
+
+    .mlp3-actions {
+      gap: var(--ig-profile-btn-gap);
+      max-width: var(--ig-profile-width);
+      margin-top: 30px;
+    }
+
+    .mlp3-btn {
+      height: var(--ig-profile-btn-height);
+      border-radius: var(--ig-profile-btn-radius);
+      font-size: 14px;
+    }
+
+    .mlp3-tabs {
+      gap: 0;
+      margin-top: 34px;
+      border-top: 0;
+      border-bottom: 1px solid var(--ig-border);
+    }
+
+    .mlp3-tab {
+      position: relative;
+      display: grid;
+      flex: 1 1 0;
+      place-items: center;
+      max-width: calc(var(--ig-tabs-width) / 3);
+      height: var(--ig-tabs-height);
+      margin-top: 0;
+      border-top: 0;
+      color: var(--ig-tab-muted);
+
+      &::after {
+        content: "";
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        width: var(--ig-tab-underline);
+        max-width: 80%;
+        height: 2px;
+        background: transparent;
+        transform: translateX(-50%);
+      }
+
+      &:hover {
+        color: var(--ig-ink);
+      }
+
+      svg {
+        width: var(--ig-tab-icon);
+        height: var(--ig-tab-icon);
+      }
+
+      span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+    }
+
+    // the current tab, as the page marks it (no hash: the first one)
+    &:not(:has(section:target)) .mlp3-tab:first-child,
+    &:has(#mlp3-works:target) .mlp3-tab[href="#mlp3-works"],
+    &:has(#mlp3-dlc:target) .mlp3-tab[href="#mlp3-dlc"],
+    &:has(#mlp3-anodize:target) .mlp3-tab[href="#mlp3-anodize"] {
+      color: var(--ig-ink);
+
+      &::after {
+        background: var(--ig-ink);
+      }
+    }
+  }
+}
