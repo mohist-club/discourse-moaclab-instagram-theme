@@ -35,7 +35,8 @@ body.category.ig-studio-cover-page {
   }
 }
 
-// header and buttons 760px centred; cover and tabs span the whole grid
+// header and buttons 760px centred, tabs 784px centred (Instagram 2026:
+// the tab bar is narrower than the grid); the cover spans the whole grid
 .ig-studio__top,
 .ig-studio__actions,
 .ig-studio__highlights {
@@ -385,7 +386,8 @@ body.category.ig-studio-cover-page {
 .ig-studio__tabs {
   display: grid;
   grid-template-columns: repeat(var(--ig-studio-tabs, 4), minmax(0, 1fr));
-  margin: 36px 0 0;
+  max-width: 784px;
+  margin: 36px auto 0;
 }
 
 .ig-studio .ig-studio__tab {
@@ -482,7 +484,11 @@ body.ig-studio-about-open #main-outlet {
 }
 
 // ---- posts grid (the Explore grid, studio.scss overrides) ----
+// the grid is as wide as Instagram's profile grid: 1136px plus the
+// 20px gutters, wider than the 975px explore column
 body.ig-explore.ig-studio-page:not(.admin-interface) #main-outlet {
+  max-width: 1176px;
+
   .topic-list {
     margin-top: 0;
   }
