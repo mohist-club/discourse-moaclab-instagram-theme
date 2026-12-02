@@ -1,9 +1,11 @@
 // =========================================================
 // The studios page (instagram_studios_page), laid out as the studio
 // pages and /custom-services:
-//   the studio pages' column (975px, 20px padding, as explore.scss)
-//   profile header: 163px story ring | 28px bold title, counts, label,
-//   one line, link; two 44px buttons; sticky tabs with icons
+//   the studio pages' column (1176px, 20px padding, as explore.scss)
+//   profile header on the shared standard (--ig-profile-*): 164px story
+//   ring | 24px bold title, counts, label, one line, link; 680px wide;
+//   two 44px buttons; sticky 784px icon-only tabs (labels kept for
+//   screen readers and the tooltip)
 //   sections: 24px light heading + grey line, count on the right
 //   featured: a large card (380px wide image) | two rows (180px + text)
 //   grid: 3 columns, 40px / 24px apart; logo tiles: 5 columns
@@ -18,7 +20,7 @@
 body.ig-studios-page #main-outlet {
   box-sizing: border-box;
   width: 100%;
-  max-width: 975px;
+  max-width: calc(var(--ig-grid-width) + 40px);
   margin: 0 auto;
   padding-inline: 20px;
 
@@ -36,7 +38,7 @@ body.ig-studios-page #main-outlet {
 // imported later)
 body.ig-studios-page[class*="navigation-"] #main-outlet {
   width: 100%;
-  max-width: 975px;
+  max-width: calc(var(--ig-grid-width) + 40px);
   margin: 0 auto;
   padding-inline: 20px;
 }
@@ -59,9 +61,9 @@ body.ig-studios-page[class*="navigation-"] #main-outlet {
 // ---- profile header (as the studio pages and /custom-services) ----
 .ig-sp__hd {
   display: grid;
-  grid-template-columns: 163px minmax(0, 1fr);
-  gap: 0 40px;
-  max-width: 700px;
+  grid-template-columns: var(--ig-profile-ring) minmax(0, 1fr);
+  gap: 0 var(--ig-profile-info-gap);
+  max-width: var(--ig-profile-width);
   margin: 0 auto;
   padding-top: 36px;
 }
@@ -69,8 +71,8 @@ body.ig-studios-page[class*="navigation-"] #main-outlet {
 .ig-sp__ring {
   grid-row: 1 / span 2;
   box-sizing: border-box;
-  width: 163px;
-  height: 163px;
+  width: var(--ig-profile-ring);
+  height: var(--ig-profile-ring);
   margin-top: 6px;
   padding: 3px;
   border-radius: 50%;
@@ -104,9 +106,9 @@ body.ig-studios-page[class*="navigation-"] #main-outlet {
 
 .ig-sp h1 {
   color: var(--ig-ink);
-  font-size: 28px;
+  font-size: var(--ig-profile-name);
   font-weight: 700;
-  line-height: 36px;
+  line-height: 30px;
 }
 
 .ig-sp__stats {
@@ -131,14 +133,14 @@ body.ig-studios-page[class*="navigation-"] #main-outlet {
 .ig-sp__label {
   margin-top: 18px !important;
   color: var(--ig-muted);
-  font-size: 16px;
+  font-size: 15px;
   line-height: 20px;
 }
 
 .ig-sp__bio {
   margin-top: 6px !important;
-  font-size: 16px;
-  line-height: 20px;
+  font-size: 14px;
+  line-height: 18px;
 }
 
 body.ig-studios-page .ig-sp a.ig-sp__link {
@@ -147,7 +149,7 @@ body.ig-studios-page .ig-sp a.ig-sp__link {
   gap: 6px;
   margin-top: 8px;
   color: var(--ig-ink);
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
 
   &:hover {
@@ -165,9 +167,9 @@ body.ig-studios-page .ig-sp a.ig-sp__link {
 
 .ig-sp__actions {
   display: flex;
-  gap: 8px;
-  max-width: 700px;
-  margin: 26px auto 0;
+  gap: var(--ig-profile-btn-gap);
+  max-width: var(--ig-profile-width);
+  margin: 30px auto 0;
 }
 
 .ig-sp__btn {
@@ -176,12 +178,12 @@ body.ig-studios-page .ig-sp a.ig-sp__link {
   align-items: center;
   justify-content: center;
   min-width: 0;
-  height: 44px;
+  height: var(--ig-profile-btn-height);
   padding: 0 16px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--ig-profile-btn-radius);
   font-family: inherit;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -210,49 +212,77 @@ body.ig-studios-page .ig-sp a.ig-sp__link {
   }
 }
 
-// ---- tabs ----
+// ---- tabs: icons only, 784px, the current one ink with a 64 × 2px
+// underline on a 1px line as wide as the content (as the studio pages) ----
 .ig-sp__tabs {
   position: sticky;
   top: var(--header-offset, 0);
   z-index: 3;
   display: flex;
   justify-content: center;
-  gap: 60px;
-  margin-top: 40px;
-  border-top: 1px solid var(--ig-border);
+  margin-top: 34px;
+  border-bottom: 1px solid var(--ig-border);
   background: var(--ig-page);
 }
 
 .ig-sp__tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 52px;
-  margin-top: -1px;
+  position: relative;
+  display: grid;
+  flex: 1 1 0;
+  place-items: center;
+  max-width: calc(var(--ig-tabs-width) / 3);
+  height: var(--ig-tabs-height);
   padding: 0;
   border: 0;
-  border-top: 1px solid transparent;
   background: none;
-  color: var(--ig-muted);
+  color: var(--ig-tab-muted);
   font-family: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 1px;
   cursor: pointer;
+
+  &::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: var(--ig-tab-underline);
+    max-width: 80%;
+    height: 2px;
+    background: transparent;
+    transform: translateX(-50%);
+  }
 
   &:hover {
     color: var(--ig-ink);
   }
 
   &.is-active {
-    border-top-color: var(--ig-ink);
     color: var(--ig-ink);
+
+    &::after {
+      background: var(--ig-ink);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ig-ink);
+    outline-offset: -2px;
   }
 }
 
+// the label stays for screen readers; the button's title is the tooltip
+.ig-sp__tab-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .ig-sp__tab-icon {
-  width: 12px;
-  height: 12px;
+  width: var(--ig-tab-icon);
+  height: var(--ig-tab-icon);
   background: currentcolor;
   mask-position: center;
   mask-repeat: no-repeat;
@@ -649,24 +679,15 @@ body.ig-studios-page .ig-sp a.ig-sp-mini {
   }
 
   .ig-sp__tabs {
-    gap: 0;
     margin: 20px -16px 0;
   }
 
   .ig-sp__tab {
-    flex: 1 1 0;
-    justify-content: center;
-    height: 44px;
-    letter-spacing: 0;
-  }
+    max-width: none;
 
-  .ig-sp__tab-label {
-    display: none;
-  }
-
-  .ig-sp__tab-icon {
-    width: 22px;
-    height: 22px;
+    &::after {
+      width: 48px;
+    }
   }
 
   .ig-sp__sec {

@@ -52,6 +52,17 @@
     max-width: var(--d-max-width, 1110px);
     margin-inline: auto;
   }
+
+  // Profile-like tool pages (/viewer's resources, /custom-services) set
+  // their own column, as wide as the Explore grid (--ig-grid-width)
+  body.ig-desktop-shell.has-sidebar-page.mlcv-resources-on:not(.admin-interface)
+    #main-outlet,
+  body.ig-desktop-shell.has-sidebar-page.ig-custom-services:not(
+      .admin-interface
+    )
+    #main-outlet:has(.mlp3) {
+    max-width: none;
+  }
 }
 
 // On phones the rail is hidden; the top bar + bottom nav take over.

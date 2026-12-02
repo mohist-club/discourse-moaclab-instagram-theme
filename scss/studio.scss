@@ -1,13 +1,16 @@
 // =========================================================
-// Studio profile header (instagram_studio_profile), on the same type
-// scale as the studios page (studios.scss):
-//   150px gradient ring, info 56px to the right
-//   name 22/700 · stats 14 (number 700), 28px apart
+// Studio profile header (instagram_studio_profile), on the shared
+// profile standard (--ig-profile-* etc. in color_definitions.scss):
+//   164px gradient ring, info 20px to the right, 680px column
+//   name 24/700 · stats 16 (number 600), 16px apart
 //   "<parent> · 工作室" grey, description 14/20, Discord / website pills,
-//   20px member avatars
-//   buttons 32px tall, 8px radius, 8px apart: blue · grey · square
-//   icon tabs spread evenly, the current one ink with a 3px underline
-//   then the posts grid: 3:4 tiles, 2px gaps, 4 columns (3 on phones)
+//   30px member avatars, 14/600
+//   buttons 44px tall, 8px radius, 8px apart: blue · grey · 44px square
+//   highlights: 86px rings 97px apart, 14px labels
+//   icon tabs 784px × 44px, 24px icons, the current one ink with a
+//   64 × 2px underline on the grid's 1px top line
+//   then the posts grid: 1136px, 3:4 tiles, 1px gaps, 4 columns (3 on
+//   phones)
 // Markup: components/ig-studio-header.gjs
 // =========================================================
 
@@ -35,12 +38,13 @@ body.category.ig-studio-cover-page {
   }
 }
 
-// header and buttons 760px centred, tabs 784px centred (Instagram 2026:
-// the tab bar is narrower than the grid); the cover spans the whole grid
+// header and buttons 680px centred, tabs 784px centred, grid 1136px
+// (Instagram 2026: each layer wider than the one above); the cover spans
+// the whole grid
 .ig-studio__top,
 .ig-studio__actions,
 .ig-studio__highlights {
-  max-width: 760px;
+  max-width: var(--ig-profile-width);
   margin-inline: auto;
 }
 
@@ -73,7 +77,7 @@ body.category.ig-studio-cover-page {
 .ig-studio--cover .ig-studio__ring {
   position: relative;
   z-index: 1;
-  margin-top: -75px;
+  margin-top: calc(var(--ig-profile-ring) / -2);
   box-shadow: 0 0 0 5px var(--ig-page);
 }
 
@@ -83,18 +87,18 @@ body.category.ig-studio-cover-page {
 
 .ig-studio__top {
   display: grid;
-  grid-template-columns: 150px minmax(0, 1fr);
-  gap: 56px;
+  grid-template-columns: var(--ig-profile-ring) minmax(0, 1fr);
+  gap: var(--ig-profile-info-gap);
   align-items: start;
 }
 
-// story ring: 3px gradient, 3.5px page-coloured gap, 144px logo
+// story ring: 3px gradient, 3.5px page-coloured gap, 158px logo
 .ig-studio__ring {
   box-sizing: border-box;
   display: grid;
   place-items: center;
-  width: 150px;
-  height: 150px;
+  width: var(--ig-profile-ring);
+  height: var(--ig-profile-ring);
   margin-top: 0;
   padding: 3px;
   border-radius: 50%;
@@ -105,8 +109,8 @@ body.category.ig-studio-cover-page {
   box-sizing: border-box;
   display: grid;
   place-items: center;
-  width: 144px;
-  height: 144px;
+  width: calc(var(--ig-profile-ring) - 6px);
+  height: calc(var(--ig-profile-ring) - 6px);
   border: 3.5px solid var(--ig-page);
   border-radius: 50%;
   background: var(--ig-page);
@@ -124,9 +128,9 @@ body.category.ig-studio-cover-page {
   margin: 0;
   overflow-wrap: anywhere;
   color: var(--ig-ink);
-  font-size: 22px;
+  font-size: var(--ig-profile-name);
   font-weight: 700;
-  line-height: 28px;
+  line-height: 30px;
 }
 
 // the parent category, grey inside the "· 工作室" line
@@ -141,14 +145,15 @@ body.category.ig-studio-cover-page {
 .ig-studio__stats {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 28px;
+  gap: 4px 16px;
   margin: 12px 0 0;
   padding: 0;
   list-style: none;
+  font-size: 16px;
 
   b {
-    margin-right: 4px;
-    font-weight: 700;
+    margin-right: 2px;
+    font-weight: 600;
   }
 }
 
@@ -227,8 +232,9 @@ body.category.ig-studio-cover-page {
   gap: 8px;
   align-items: center;
   margin-top: 14px;
-  color: var(--ig-muted);
-  font-size: 13px;
+  color: var(--ig-ink);
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .ig-studio__member-avatars {
@@ -236,14 +242,14 @@ body.category.ig-studio-cover-page {
   flex: 0 0 auto;
 
   img {
-    width: 20px;
-    height: 20px;
+    width: 30px;
+    height: 30px;
     border: 2px solid var(--ig-page);
     border-radius: 50%;
     object-fit: cover;
 
     & + img {
-      margin-left: -7px;
+      margin-left: -10px;
     }
   }
 }
@@ -251,19 +257,19 @@ body.category.ig-studio-cover-page {
 // ---- buttons ----
 .ig-studio__actions {
   display: flex;
-  gap: 8px;
-  margin-top: 28px;
+  gap: var(--ig-profile-btn-gap);
+  margin-top: 30px;
   margin-bottom: 0;
 }
 
 .ig-studio .ig-studio__btn {
   flex: 1 1 0;
   min-width: 0;
-  height: 32px;
+  height: var(--ig-profile-btn-height);
   margin: 0;
   padding: 0 16px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--ig-profile-btn-radius);
   font-family: inherit;
   font-size: 14px;
   font-weight: 600;
@@ -289,7 +295,7 @@ body.category.ig-studio-cover-page {
 
   &--icon {
     position: relative;
-    flex: 0 0 34px;
+    flex: 0 0 var(--ig-profile-btn-height);
     padding: 0;
 
     &::before {
@@ -318,9 +324,9 @@ body.category.ig-studio-cover-page {
 // ---- highlights: pinned topics and the newest with an image ----
 .ig-studio__highlights {
   display: flex;
-  gap: 28px;
-  margin-top: 32px;
-  padding: 4px 2px 0;
+  gap: var(--ig-highlight-gap);
+  margin-top: 46px;
+  padding: 0 14px;
   overflow-x: auto;
   scrollbar-width: none;
 
@@ -333,9 +339,9 @@ body.category.ig-studio-cover-page {
   display: flex;
   flex: 0 0 auto;
   flex-direction: column;
-  gap: 8px;
+  gap: 11px;
   align-items: center;
-  width: 76px;
+  width: var(--ig-highlight-ring);
   color: var(--ig-ink);
 
   &:hover {
@@ -347,8 +353,8 @@ body.category.ig-studio-cover-page {
 .ig-studio__highlight-ring {
   box-sizing: border-box;
   display: block;
-  width: 68px;
-  height: 68px;
+  width: var(--ig-highlight-ring);
+  height: var(--ig-highlight-ring);
   padding: 1px;
   border-radius: 50%;
   background: var(--ig-border);
@@ -364,7 +370,7 @@ body.category.ig-studio-cover-page {
   display: block;
   width: 100%;
   height: 100%;
-  border: 3px solid var(--ig-page);
+  border: 3.5px solid var(--ig-page);
   border-radius: 50%;
   background-color: var(--ig-pill);
   background-position: center;
@@ -374,9 +380,9 @@ body.category.ig-studio-cover-page {
 .ig-studio__highlight-label {
   max-width: 100%;
   overflow: hidden;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
-  line-height: 16px;
+  line-height: 18px;
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -386,32 +392,33 @@ body.category.ig-studio-cover-page {
 .ig-studio__tabs {
   display: grid;
   grid-template-columns: repeat(var(--ig-studio-tabs, 4), minmax(0, 1fr));
-  max-width: 784px;
-  margin: 36px auto 0;
+  max-width: var(--ig-tabs-width);
+  margin: 34px auto 0;
 }
 
 .ig-studio .ig-studio__tab {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  align-items: center;
-  justify-content: flex-end;
-  height: 56px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: var(--ig-tabs-height);
   margin: 0;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--ig-muted);
+  color: var(--ig-tab-muted);
   cursor: pointer;
 
-  // the underline under the current tab
+  // the underline under the current tab, on the grid's top line
   &::after {
     content: "";
-    width: 96px;
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: var(--ig-tab-underline);
     max-width: 80%;
-    height: 3px;
-    border-radius: 2px;
+    height: 2px;
     background: transparent;
+    transform: translateX(-50%);
   }
 
   &:hover {
@@ -433,12 +440,12 @@ body.category.ig-studio-cover-page {
 }
 
 .ig-studio__tab-icon {
-  width: 26px;
-  height: 26px;
+  width: var(--ig-tab-icon);
+  height: var(--ig-tab-icon);
   background: currentcolor;
   mask-position: center;
   mask-repeat: no-repeat;
-  mask-size: 26px 26px;
+  mask-size: var(--ig-tab-icon) var(--ig-tab-icon);
 
   &--posts {
     mask-image: url($ig-grid-filled);
@@ -485,8 +492,10 @@ body.ig-studio-about-open #main-outlet {
 
 // ---- posts grid (the Explore grid in explore.scss, plus the pin) ----
 body.ig-explore.ig-studio-page:not(.admin-interface) #main-outlet {
+  // the 1px line across the grid's top; the tab underline sits on it
   .topic-list {
     margin-top: 0;
+    border-top: 1px solid var(--ig-border);
   }
 
   // the "About the … category" topic is the About tab
@@ -577,12 +586,10 @@ body.ig-explore.ig-studio-page:not(.admin-interface) #main-outlet {
   }
 
   .ig-studio .ig-studio__tab {
-    gap: 11px;
     height: 48px;
 
     &::after {
       width: 48px;
-      height: 2.5px;
     }
   }
 
@@ -629,11 +636,22 @@ body.ig-explore.ig-studio-page:not(.admin-interface) #main-outlet {
   .ig-studio__highlights {
     gap: 16px;
     margin-top: 20px;
+    padding: 0;
   }
 
   .ig-studio__highlight {
+    gap: 8px;
     width: 64px;
     font-weight: 400;
+  }
+
+  .ig-studio__highlight-image {
+    border-width: 3px;
+  }
+
+  .ig-studio__highlight-label {
+    font-size: 12px;
+    line-height: 16px;
   }
 
   .ig-studio__highlight-ring {
