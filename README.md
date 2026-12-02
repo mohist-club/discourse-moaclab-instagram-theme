@@ -30,7 +30,7 @@ https://github.com/mohist-club/discourse-moaclab-instagram-theme.git
 - **工作室页**：左栏「工作室」（代替「搜索」）打开键盘 / 键帽的子类别页，按 Instagram 博客版式排列：大标题、三个精选，其余为方形卡片（最新帖子图片、#帖子数 / #已关注 标签、更新时间），悬停卡片衬米白底板。/categories 保持 Discourse 原生。
 - **登录注册**：弹窗样式（Esc 关闭），手机上为 Instagram 移动端登录页；表单与登录方式仍是原生的。
 - **手机端（<768px）**：Instagram 顶栏 / 底部标签栏；帖子详情、个人主页、探索、消息列表、私信气泡（群聊显示用户名）、通知、搜索、设置、工作室和标签页按 Instagram 移动端排版。
-- **桌面客户端模式**：在 Moaclab 桌面客户端（[moaclab-desktop](https://github.com/mohist-club/moaclab-desktop)）里，左栏变成常展开的客户端侧栏（另列板块和工具），顶部换成客户端工具栏（后退、前进、搜索、刷新、发帖，Windows 上带窗口按钮）。浏览器访问不受影响。
+- **桌面客户端模式**：在 Moaclab 桌面客户端（[mohist-club-moaclab-desktop](https://github.com/mohist-club/mohist-club-moaclab-desktop)）里，左栏变成常展开的客户端侧栏（另列板块和工具），顶部换成客户端工具栏（后退、前进、搜索、刷新、发帖，Windows 上带窗口按钮）。浏览器访问不受影响。
 - **管理后台**：完全保持 Discourse 原生样式。
 
 ## 主题设置（后台 → 主题 → 本主题 → 设置）

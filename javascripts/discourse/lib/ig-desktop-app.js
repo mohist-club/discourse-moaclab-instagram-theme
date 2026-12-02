@@ -1,4 +1,4 @@
-// The Moaclab desktop client (mohist-club/moaclab-desktop) loads the site in
+// The Moaclab desktop client (mohist-club/mohist-club-moaclab-desktop) loads the site in
 // its own window and, before any page script runs, adds
 // html.moaclab-desktop and window.moaclabDesktop (window controls, native
 // notifications, badge, commands from its menu and shortcuts). With
