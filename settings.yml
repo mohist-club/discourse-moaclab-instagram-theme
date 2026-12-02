@@ -133,8 +133,36 @@ instagram_qa_category:
 instagram_studio_profile:
   default: true
   description:
-    en: "Studio pages (subcategories of the categories in instagram_suggested_categories and instagram_explore_category) open with an Instagram profile header: logo in a story ring, name, topic / reply / active-member counts, description, about link, recent members, Follow (category notifications), New post (composer in the studio), Share, and Posts / Top tabs."
-    zh_CN: "工作室页面（instagram_suggested_categories 和 instagram_explore_category 中类别下的二级类别）顶部显示 Instagram 主页样式：带彩环的 Logo、名称、帖子 / 回复 / 活跃成员数、简介、关于链接、近期成员，以及「关注」（类别通知）、「发帖」（在该工作室发帖）、分享按钮和「帖子 / 热门」标签页。"
+    en: "Studio pages (subcategories of the categories in instagram_suggested_categories and instagram_explore_category) open with an Instagram profile header: logo in a story ring, name, topic / reply / active-member counts, description, about link, recent members, Follow (category notifications), New post (composer in the studio), Share, Discord / website links (instagram_studio_links), and icon tabs for Posts, Works (topics tagged instagram_studio_works_tag), Top and About (the category's about topic). Posts show as a 4-column grid of 3:4 tiles (3 columns on phones) with 2px gaps; the about topic is left out of the grid."
+    zh_CN: "工作室页面（instagram_suggested_categories 和 instagram_explore_category 中类别下的二级类别）顶部显示 Instagram 主页样式：带彩环的 Logo、名称、帖子 / 回复 / 活跃成员数、简介、关于链接、近期成员，以及「关注」（类别通知）、「发帖」（在该工作室发帖）、分享按钮、Discord / 官网链接（instagram_studio_links），以及纯图标标签栏：帖子、作品（带 instagram_studio_works_tag 标签的帖子）、热门、关于（类别的关于帖）。帖子为 3:4 竖版格子、2px 细缝的网格，桌面 4 列、手机 3 列；关于帖不进网格。"
+
+
+instagram_studio_links:
+  type: objects
+  default: []
+  schema:
+    name: studio
+    properties:
+      category:
+        type: categories
+        required: true
+        validations:
+          min: 1
+          max: 1
+      discord:
+        type: string
+      website:
+        type: string
+  description:
+    en: "Links shown on each studio page under its description, one entry per studio: the studio's category, its Discord invite and its website (full URLs starting with https://). A link left empty is not shown."
+    zh_CN: "工作室主页简介下方显示的链接，每个工作室一项：选择工作室的类别，填写 Discord 邀请链接和官网（以 https:// 开头的完整网址）。留空的链接不显示。"
+
+instagram_studio_works_tag:
+  type: string
+  default: "作品"
+  description:
+    en: "Tag whose topics fill a studio page's Works tab (the studio's topics with this tag). Empty: no Works tab."
+    zh_CN: "工作室主页「作品」标签显示带此标签的帖子（该工作室内的）。留空则不显示「作品」标签。"
 
 
 instagram_explore_search:

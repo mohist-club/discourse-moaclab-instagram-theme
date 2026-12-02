@@ -17,16 +17,61 @@ import { i18n } from "discourse-i18n";
 
 // A studio (a subcategory of the keyboard / keycap categories) as an
 // Instagram profile header, above its posts:
-//   ring + logo | name, parent, stats, "工作室", description, about link,
-//                 "活跃成员包括 …"
+//   ring + logo | name, stats, "<parent> · 工作室", description,
+//                 Discord / website pills, "活跃成员包括 …"
 //   关注 (blue) · 发帖 (grey) · share (square)
-//   tabs: 帖子 (latest) · 热门 (top)
+//   icon tabs: 帖子 (latest) · 作品 (tagged) · 热门 (top) · 关于 (about)
 // Follow = Discourse's category notification level (watching first post),
 // 发帖 = the native composer in this category, share = copy the link.
+// 关于 shows the category's about topic in place of the grid; the links
+// come from instagram_studio_links, the Works tag from
+// instagram_studio_works_tag.
 
 const MEMBER_PREVIEW = 3;
 const HIGHLIGHTS_MAX = 8;
 const studioCache = new Map();
+const aboutCache = new Map();
+
+// only plain web links are rendered (a setting could hold anything)
+function webUrl(value) {
+  const text = String(value || "").trim();
+  if (!/^https?:\/\//i.test(text)) {
+    return null;
+  }
+  try {
+    return new URL(text).href;
+  } catch {
+    return null;
+  }
+}
+
+function hostOf(url) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
+
+// the id of a category's "About the … category" topic (site categories
+// carry only its URL, /t/<slug>/<id>)
+export function aboutTopicId(category) {
+  if (category?.topic_id) {
+    return category.topic_id;
+  }
+  const match = String(category?.topic_url || "").match(/\/(\d+)\/?$/);
+  return match ? parseInt(match[1], 10) : null;
+}
+
+function studioLinks(categoryId) {
+  const entries = Array.isArray(settings.instagram_studio_links)
+    ? settings.instagram_studio_links
+    : [];
+  const entry = entries.find((item) =>
+    [].concat(item?.category ?? []).some((id) => Number(id) === categoryId)
+  );
+  return entry || null;
+}
 
 export function studioParentIds() {
   const ids = String(settings.instagram_suggested_categories || "")
@@ -84,6 +129,9 @@ export default class IgStudioHeader extends Component {
   @tracked highlights = null;
   @tracked copied = false;
   @tracked busy = false;
+  @tracked aboutFor = null;
+  @tracked aboutHtml = null;
+  @tracked aboutLoading = false;
 
   get category() {
     return this.args.category;
@@ -148,12 +196,74 @@ export default class IgStudioHeader extends Component {
     return html ? htmlSafe(html) : null;
   }
 
-  get aboutUrl() {
-    return this.category.topic_url || null;
+  get links() {
+    const entry = studioLinks(this.category.id);
+    if (!entry) {
+      return [];
+    }
+    const list = [];
+    const discord = webUrl(entry.discord);
+    if (discord) {
+      list.push({
+        key: "discord",
+        url: discord,
+        label: this.text("discord"),
+      });
+    }
+    const website = webUrl(entry.website);
+    if (website) {
+      list.push({ key: "website", url: website, label: hostOf(website) });
+    }
+    return list;
   }
 
-  get aboutLabel() {
-    return this.text("about", { name: this.category.name });
+  get worksTag() {
+    return String(settings.instagram_studio_works_tag || "").trim();
+  }
+
+  get worksUrl() {
+    return this.worksTag
+      ? `/tags${this.category.url}/${encodeURIComponent(this.worksTag)}`
+      : null;
+  }
+
+  get onWorks() {
+    const route = this.router.currentRoute;
+    return (
+      !!this.worksTag &&
+      /^tags?\./.test(this.router.currentRouteName || "") &&
+      route?.params?.tag_id === this.worksTag
+    );
+  }
+
+  get aboutOpen() {
+    return this.aboutFor === this.category.id;
+  }
+
+  get activeTab() {
+    if (this.aboutOpen) {
+      return "about";
+    }
+    if (this.onWorks) {
+      return "works";
+    }
+    return this.onTop ? "top" : "posts";
+  }
+
+  get tabs() {
+    const active = this.activeTab;
+    const list = [
+      { key: "posts", url: this.latestUrl, label: this.text("tab_posts") },
+    ];
+    if (this.worksUrl) {
+      list.push({
+        key: "works",
+        url: this.worksUrl,
+        label: this.text("tab_works"),
+      });
+    }
+    list.push({ key: "top", url: this.topUrl, label: this.text("tab_top") });
+    return list.map((tab) => ({ ...tab, active: tab.key === active }));
   }
 
   get following() {
@@ -187,7 +297,12 @@ export default class IgStudioHeader extends Component {
   }
 
   get onTop() {
-    return /top/i.test(this.router.currentRouteName || "");
+    return !this.onWorks && /top/i.test(this.router.currentRouteName || "");
+  }
+
+  // one equal column per tab (Instagram's evenly spread icons)
+  get tabsStyle() {
+    return htmlSafe(`--ig-studio-tabs: ${this.tabs.length + 1}`);
   }
 
   get membersPreview() {
@@ -223,6 +338,7 @@ export default class IgStudioHeader extends Component {
       const pageList = this.discovery?.currentTopicList;
       const onPage =
         !this.onTop &&
+        !this.onWorks &&
         (pageList?.category?.id === id ||
           pageList?.topics?.some((t) => t.category_id === id)) &&
         pageList.topics?.length
@@ -294,6 +410,44 @@ export default class IgStudioHeader extends Component {
   }
 
   @action
+  closeAbout() {
+    this.aboutFor = null;
+  }
+
+  @action
+  async openAbout() {
+    const id = this.category.id;
+    this.aboutFor = id;
+    if (aboutCache.has(id)) {
+      this.aboutHtml = aboutCache.get(id);
+      return;
+    }
+    const fallback = this.category.description || null;
+    this.aboutHtml = fallback;
+    const topicId = aboutTopicId(this.category);
+    if (!topicId) {
+      return;
+    }
+    this.aboutLoading = true;
+    try {
+      const result = await ajax(`/t/${topicId}.json`);
+      const cooked = result?.post_stream?.posts?.[0]?.cooked || fallback;
+      aboutCache.set(id, cooked);
+      if (this.aboutFor === id) {
+        this.aboutHtml = cooked;
+      }
+    } catch {
+      // keep the short description
+    } finally {
+      this.aboutLoading = false;
+    }
+  }
+
+  get aboutContent() {
+    return this.aboutHtml ? htmlSafe(this.aboutHtml) : null;
+  }
+
+  @action
   async share() {
     await clipboardCopy(
       new URL(this.category.url, window.location.origin).href
@@ -337,11 +491,6 @@ export default class IgStudioHeader extends Component {
 
           <div class="ig-studio__info">
             <h1 class="ig-studio__name">{{this.category.name}}</h1>
-            {{#if this.parent}}
-              <a class="ig-studio__parent" href={{this.parent.url}}>
-                {{this.parent.name}}
-              </a>
-            {{/if}}
 
             <ul class="ig-studio__stats">
               <li><b>{{this.topicCount}}</b>{{this.text "posts"}}</li>
@@ -353,15 +502,35 @@ export default class IgStudioHeader extends Component {
               {{/if}}
             </ul>
 
-            <p class="ig-studio__label">{{this.text "label"}}</p>
+            <p class="ig-studio__label">
+              {{#if this.parent}}
+                <a class="ig-studio__parent" href={{this.parent.url}}>
+                  {{this.parent.name}}
+                </a>
+                ·
+              {{/if}}
+              {{this.text "label"}}
+            </p>
             {{#if this.description}}
               <div class="ig-studio__bio">{{this.description}}</div>
             {{/if}}
-            {{#if this.aboutUrl}}
-              <a class="ig-studio__link" href={{this.aboutUrl}}>
-                <span class="ig-studio__link-icon" aria-hidden="true"></span>
-                {{this.aboutLabel}}
-              </a>
+            {{#if this.links.length}}
+              <div class="ig-studio__links">
+                {{#each this.links as |link|}}
+                  <a
+                    class="ig-studio__link ig-studio__link--{{link.key}}"
+                    href={{link.url}}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                  >
+                    <span
+                      class="ig-studio__link-icon ig-studio__link-icon--{{link.key}}"
+                      aria-hidden="true"
+                    ></span>
+                    {{link.label}}
+                  </a>
+                {{/each}}
+              </div>
             {{/if}}
 
             {{#if this.membersLine}}
@@ -430,22 +599,51 @@ export default class IgStudioHeader extends Component {
           </div>
         {{/if}}
 
-        <nav class="ig-studio__tabs">
-          <a
-            class="ig-studio__tab {{unless this.onTop 'is-active'}}"
-            href={{this.latestUrl}}
+        <nav class="ig-studio__tabs" style={{this.tabsStyle}}>
+          {{#each this.tabs as |tab|}}
+            <a
+              class="ig-studio__tab ig-studio__tab--{{tab.key}}
+                {{if tab.active 'is-active'}}"
+              href={{tab.url}}
+              title={{tab.label}}
+              aria-label={{tab.label}}
+              aria-current={{if tab.active "page"}}
+              {{on "click" this.closeAbout}}
+            >
+              <span
+                class="ig-studio__tab-icon ig-studio__tab-icon--{{tab.key}}"
+                aria-hidden="true"
+              ></span>
+            </a>
+          {{/each}}
+          <button
+            type="button"
+            class="ig-studio__tab ig-studio__tab--about
+              {{if this.aboutOpen 'is-active'}}"
+            title={{this.text "tab_about"}}
+            aria-label={{this.text "tab_about"}}
+            aria-pressed={{if this.aboutOpen "true" "false"}}
+            {{on "click" this.openAbout}}
           >
-            <span class="ig-studio__tab-icon ig-studio__tab-icon--grid"></span>
-            {{this.text "tab_posts"}}
-          </a>
-          <a
-            class="ig-studio__tab {{if this.onTop 'is-active'}}"
-            href={{this.topUrl}}
-          >
-            <span class="ig-studio__tab-icon ig-studio__tab-icon--top"></span>
-            {{this.text "tab_top"}}
-          </a>
+            <span
+              class="ig-studio__tab-icon ig-studio__tab-icon--about"
+              aria-hidden="true"
+            ></span>
+          </button>
         </nav>
+
+        {{#if this.aboutOpen}}
+          {{bodyClass "ig-studio-about-open"}}
+          <article class="ig-studio__about cooked">
+            {{#if this.aboutContent}}
+              {{this.aboutContent}}
+            {{else if this.aboutLoading}}
+              <div class="spinner small"></div>
+            {{else}}
+              <p class="ig-studio__about-empty">{{this.text "about_empty"}}</p>
+            {{/if}}
+          </article>
+        {{/if}}
       </section>
     {{/if}}
   </template>

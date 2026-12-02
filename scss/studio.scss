@@ -1,11 +1,13 @@
 // =========================================================
-// Studio profile header (instagram_studio_profile) — the
-// Instagram profile header of 2026, measured at 1x:
-//   163px gradient ring around a 150px logo, info 22px to the right
-//   name 28/700 · parent 16 · stats 16 (number 600), 16px apart
-//   grey label, description 16/20, link, 32px member avatars
-//   buttons 44px tall, 8px radius, 8px apart: blue · grey · 44 square
-//   tabs on a hairline under the header
+// Studio profile header (instagram_studio_profile), on the same type
+// scale as the studios page (studios.scss):
+//   150px gradient ring, info 56px to the right
+//   name 22/700 · stats 14 (number 700), 28px apart
+//   "<parent> · 工作室" grey, description 14/20, Discord / website pills,
+//   20px member avatars
+//   buttons 32px tall, 8px radius, 8px apart: blue · grey · square
+//   icon tabs spread evenly, the current one ink with a 3px underline
+//   then the posts grid: 3:4 tiles, 2px gaps, 4 columns (3 on phones)
 // Markup: components/ig-studio-header.gjs
 // =========================================================
 
@@ -25,7 +27,7 @@ body.category.ig-studio-cover-page {
   margin: 0;
   padding-top: 28px;
   color: var(--ig-ink);
-  font-size: 16px;
+  font-size: 14px;
   line-height: 20px;
 
   a {
@@ -33,11 +35,11 @@ body.category.ig-studio-cover-page {
   }
 }
 
-// header and buttons 640px centred; cover and tabs span the whole grid
+// header and buttons 760px centred; cover and tabs span the whole grid
 .ig-studio__top,
 .ig-studio__actions,
 .ig-studio__highlights {
-  max-width: 640px;
+  max-width: 760px;
   margin-inline: auto;
 }
 
@@ -70,7 +72,7 @@ body.category.ig-studio-cover-page {
 .ig-studio--cover .ig-studio__ring {
   position: relative;
   z-index: 1;
-  margin-top: -82px;
+  margin-top: -75px;
   box-shadow: 0 0 0 5px var(--ig-page);
 }
 
@@ -80,19 +82,19 @@ body.category.ig-studio-cover-page {
 
 .ig-studio__top {
   display: grid;
-  grid-template-columns: 163px minmax(0, 1fr);
-  gap: 22px;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 56px;
   align-items: start;
 }
 
-// story ring: 3px gradient, 3.5px page-coloured gap, 150px logo
+// story ring: 3px gradient, 3.5px page-coloured gap, 144px logo
 .ig-studio__ring {
   box-sizing: border-box;
   display: grid;
   place-items: center;
-  width: 163px;
-  height: 163px;
-  margin-top: 18px;
+  width: 150px;
+  height: 150px;
+  margin-top: 0;
   padding: 3px;
   border-radius: 50%;
   background: var(--ig-story-ring);
@@ -102,8 +104,8 @@ body.category.ig-studio-cover-page {
   box-sizing: border-box;
   display: grid;
   place-items: center;
-  width: 157px;
-  height: 157px;
+  width: 144px;
+  height: 144px;
   border: 3.5px solid var(--ig-page);
   border-radius: 50%;
   background: var(--ig-page);
@@ -121,15 +123,14 @@ body.category.ig-studio-cover-page {
   margin: 0;
   overflow-wrap: anywhere;
   color: var(--ig-ink);
-  font-size: 28px;
+  font-size: 22px;
   font-weight: 700;
-  line-height: 36px;
+  line-height: 28px;
 }
 
-.ig-studio__parent {
-  display: inline-block;
-  margin-top: 6px;
-  color: var(--ig-ink);
+// the parent category, grey inside the "· 工作室" line
+.ig-studio .ig-studio__parent {
+  color: var(--ig-muted);
 
   &:hover {
     color: var(--ig-ink);
@@ -139,24 +140,24 @@ body.category.ig-studio-cover-page {
 .ig-studio__stats {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
-  margin: 16px 0 0;
+  gap: 4px 28px;
+  margin: 12px 0 0;
   padding: 0;
   list-style: none;
 
   b {
-    margin-right: 2px;
-    font-weight: 600;
+    margin-right: 4px;
+    font-weight: 700;
   }
 }
 
 .ig-studio__label {
-  margin: 22px 0 0;
+  margin: 14px 0 0;
   color: var(--ig-muted);
 }
 
 .ig-studio__bio {
-  margin-top: 6px;
+  margin-top: 4px;
   overflow-wrap: anywhere;
 
   p {
@@ -168,17 +169,39 @@ body.category.ig-studio-cover-page {
   }
 }
 
-.ig-studio__link {
+// Discord / website (instagram_studio_links): grey pills
+.ig-studio__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.ig-studio .ig-studio__link {
   display: inline-flex;
   gap: 6px;
   align-items: center;
-  margin-top: 8px;
+  box-sizing: border-box;
+  max-width: 100%;
+  height: 32px;
+  padding: 0 14px 0 10px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--ig-btn-secondary);
   color: var(--ig-ink);
+  font-size: 13px;
   font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 
   &:hover {
+    background: var(--ig-btn-secondary-hover);
     color: var(--ig-ink);
-    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ig-ink);
+    outline-offset: 2px;
   }
 }
 
@@ -188,13 +211,23 @@ body.category.ig-studio-cover-page {
   height: 16px;
   background: currentcolor;
   mask: url($ig-link) center / 16px 16px no-repeat;
+
+  &--discord {
+    mask-image: url($ig-chat);
+  }
+
+  &--website {
+    mask-image: url($ig-globe);
+  }
 }
 
 .ig-studio__members {
   display: flex;
   gap: 8px;
   align-items: center;
-  margin-top: 18px;
+  margin-top: 14px;
+  color: var(--ig-muted);
+  font-size: 13px;
 }
 
 .ig-studio__member-avatars {
@@ -202,14 +235,14 @@ body.category.ig-studio-cover-page {
   flex: 0 0 auto;
 
   img {
-    width: 32px;
-    height: 32px;
+    width: 20px;
+    height: 20px;
     border: 2px solid var(--ig-page);
     border-radius: 50%;
     object-fit: cover;
 
     & + img {
-      margin-left: -10px;
+      margin-left: -7px;
     }
   }
 }
@@ -218,20 +251,20 @@ body.category.ig-studio-cover-page {
 .ig-studio__actions {
   display: flex;
   gap: 8px;
-  margin-top: 26px;
+  margin-top: 28px;
   margin-bottom: 0;
 }
 
 .ig-studio .ig-studio__btn {
   flex: 1 1 0;
   min-width: 0;
-  height: 44px;
+  height: 32px;
   margin: 0;
   padding: 0 16px;
   border: 0;
   border-radius: 8px;
   font-family: inherit;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
 
@@ -255,7 +288,7 @@ body.category.ig-studio-cover-page {
 
   &--icon {
     position: relative;
-    flex: 0 0 44px;
+    flex: 0 0 34px;
     padding: 0;
 
     &::before {
@@ -263,7 +296,7 @@ body.category.ig-studio-cover-page {
       position: absolute;
       inset: 0;
       background: currentcolor;
-      mask: url($ig-share) center / 18px 18px no-repeat;
+      mask: url($ig-share) center / 16px 16px no-repeat;
     }
 
     &.is-copied::before {
@@ -301,7 +334,7 @@ body.category.ig-studio-cover-page {
   flex-direction: column;
   gap: 8px;
   align-items: center;
-  width: 87px;
+  width: 76px;
   color: var(--ig-ink);
 
   &:hover {
@@ -313,8 +346,8 @@ body.category.ig-studio-cover-page {
 .ig-studio__highlight-ring {
   box-sizing: border-box;
   display: block;
-  width: 87px;
-  height: 87px;
+  width: 68px;
+  height: 68px;
   padding: 1px;
   border-radius: 50%;
   background: var(--ig-border);
@@ -348,57 +381,155 @@ body.category.ig-studio-cover-page {
   white-space: nowrap;
 }
 
-// ---- tabs ----
+// ---- tabs: icons only, spread evenly (Instagram 2026) ----
 .ig-studio__tabs {
-  display: flex;
-  gap: 60px;
-  justify-content: center;
-  margin: 44px 0 0;
-  border-top: 1px solid var(--ig-border);
+  display: grid;
+  grid-template-columns: repeat(var(--ig-studio-tabs, 4), minmax(0, 1fr));
+  margin: 36px 0 0;
 }
 
-.ig-studio__tab {
-  display: inline-flex;
-  gap: 6px;
+.ig-studio .ig-studio__tab {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
   align-items: center;
-  height: 52px;
-  margin-top: -1px;
-  border-top: 1px solid transparent;
+  justify-content: flex-end;
+  height: 56px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--ig-muted);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 1px;
+  cursor: pointer;
+
+  // the underline under the current tab
+  &::after {
+    content: "";
+    width: 96px;
+    max-width: 80%;
+    height: 3px;
+    border-radius: 2px;
+    background: transparent;
+  }
 
   &:hover {
     color: var(--ig-ink);
   }
 
   &.is-active {
-    border-top-color: var(--ig-ink);
     color: var(--ig-ink);
+
+    &::after {
+      background: var(--ig-ink);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ig-ink);
+    outline-offset: -2px;
   }
 }
 
 .ig-studio__tab-icon {
-  width: 12px;
-  height: 12px;
+  width: 26px;
+  height: 26px;
   background: currentcolor;
   mask-position: center;
   mask-repeat: no-repeat;
-  mask-size: 12px 12px;
+  mask-size: 26px 26px;
 
-  &--grid {
-    mask-image: url($ig-grid);
+  &--posts {
+    mask-image: url($ig-grid-filled);
+  }
+
+  &--works {
+    mask-image: url($ig-works);
   }
 
   &--top {
     mask-image: url($ig-heart);
   }
+
+  &--about {
+    mask-image: url($ig-info);
+  }
 }
 
-// the grid sits right under the tabs
-body.ig-explore.ig-studio-page #main-outlet .topic-list {
-  margin-top: 0;
+// ---- About tab: the category's about topic in place of the grid ----
+.ig-studio__about {
+  max-width: 640px;
+  margin: 28px auto 40px;
+  font-size: 15px;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+
+  a {
+    color: var(--ig-link);
+  }
+}
+
+.ig-studio__about-empty {
+  color: var(--ig-muted);
+  text-align: center;
+}
+
+body.ig-studio-about-open #main-outlet {
+  .topic-list,
+  .topic-list-bottom,
+  .topic-list-bottom-outlet {
+    display: none;
+  }
+}
+
+// ---- posts grid (the Explore grid, studio.scss overrides) ----
+body.ig-explore.ig-studio-page:not(.admin-interface) #main-outlet {
+  .topic-list {
+    margin-top: 0;
+  }
+
+  .topic-list tbody {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px;
+    overflow: hidden;
+    border-radius: 4px;
+  }
+
+  // no tall tiles: every tile is 3:4
+  .topic-list-item:nth-child(n of .topic-list-item) {
+    grid-row: auto;
+    grid-column: auto;
+  }
+
+  .topic-list-item .ig-post {
+    aspect-ratio: 3 / 4;
+  }
+
+  // the "About the … category" topic is the About tab
+  .topic-list-item:has(.ig-post--category-about) {
+    display: none;
+  }
+
+  .ig-post__pin-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 2;
+    display: block;
+    width: 22px;
+    height: 22px;
+    background: #fff;
+    filter: drop-shadow(0 0 2px rgb(0 0 0 / 40%));
+    mask: url($ig-pin) center / contain no-repeat;
+  }
+
+  .ig-post:has(.ig-post__pin-badge) .ig-post__gallery-badge {
+    display: none;
+  }
+}
+
+// the pin only shows on the studio grid
+.ig-post__pin-badge {
+  display: none;
 }
 
 // ---- phones: Instagram's mobile profile ----
@@ -409,7 +540,7 @@ body.ig-explore.ig-studio-page #main-outlet .topic-list {
 
   .ig-studio__top {
     grid-template-columns: 86px minmax(0, 1fr);
-    gap: 16px;
+    gap: 24px;
   }
 
   .ig-studio__ring {
@@ -448,7 +579,7 @@ body.ig-explore.ig-studio-page #main-outlet .topic-list {
   }
 
   .ig-studio .ig-studio__btn {
-    height: 36px;
+    height: 34px;
     font-size: 14px;
 
     &--icon {
@@ -457,7 +588,43 @@ body.ig-explore.ig-studio-page #main-outlet .topic-list {
   }
 
   .ig-studio__tabs {
-    margin: 20px -16px 0;
+    margin: 14px -16px 0;
+  }
+
+  .ig-studio .ig-studio__tab {
+    gap: 11px;
+    height: 48px;
+
+    &::after {
+      width: 48px;
+      height: 2.5px;
+    }
+  }
+
+  .ig-studio__tab-icon {
+    width: 24px;
+    height: 24px;
+    mask-size: 24px 24px;
+  }
+
+  .ig-studio__about {
+    margin: 16px 0 32px;
+    font-size: 14px;
+    line-height: 22px;
+  }
+
+  body.ig-explore.ig-studio-page:not(.admin-interface) #main-outlet {
+    .topic-list tbody {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-radius: 0;
+    }
+
+    .ig-post__pin-badge {
+      top: 7px;
+      right: 7px;
+      width: 18px;
+      height: 18px;
+    }
   }
 
   .ig-studio--cover {
@@ -486,10 +653,11 @@ body.ig-explore.ig-studio-page #main-outlet .topic-list {
 
   .ig-studio__highlight {
     width: 64px;
+    font-weight: 400;
   }
 
   .ig-studio__highlight-ring {
-    width: 64px;
-    height: 64px;
+    width: 60px;
+    height: 60px;
   }
 }
