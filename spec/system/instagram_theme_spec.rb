@@ -51,6 +51,19 @@ RSpec.describe "Instagram theme", unless: MEASUREMENT_RUN do
       expect(page).to have_css("body.ig-desktop-shell")
     end
 
+    it "keeps the light rail logo in light mode, with the dark one ready" do
+      light = Fabricate(:upload)
+      dark = Fabricate(:upload)
+      SiteSetting.logo_small = light
+      SiteSetting.logo_small_dark = dark
+
+      visit("/latest")
+
+      logo = find("#ig-rail .ig-logo-glyph img")
+      expect(logo[:src]).to end_with(light.url)
+      expect(logo["data-ig-dark"]).to end_with(dark.url)
+    end
+
     it "leaves the native sidebar when instagram_desktop_shell is off" do
       update_setting(:instagram_desktop_shell, false)
 

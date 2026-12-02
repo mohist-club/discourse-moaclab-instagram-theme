@@ -14,6 +14,7 @@ import { pageBeforeAuth } from "../lib/ig-last-page";
 // CSS (scss/auth.scss) around Discourse's own form.
 export default class IgAuthHead extends Component {
   @service siteSettings;
+  @service interfaceColor;
 
   get enabled() {
     return settings.instagram_auth_modal;
@@ -25,9 +26,14 @@ export default class IgAuthHead extends Component {
     );
   }
 
-  // the dark logo, when the site has one, for dark colour schemes
-  get darkLogoUrl() {
-    return this.siteSettings.site_logo_dark_url;
+  // the dark logo (logo dark) while Discourse's dark mode is on. Not a
+  // prefers-color-scheme <source>: a site without a dark scheme stays light
+  // in a dark system, and a white logo would vanish on the light card.
+  get logoSrc() {
+    const dark =
+      this.interfaceColor?.darkModeActive &&
+      this.siteSettings.site_logo_dark_url;
+    return dark || this.logoUrl;
   }
 
   get title() {
@@ -71,15 +77,7 @@ export default class IgAuthHead extends Component {
       <div class="ig-auth-head" {{this.escToClose}}>
         <a class="ig-auth-head__logo" href="/">
           {{#if this.logoUrl}}
-            <picture>
-              {{#if this.darkLogoUrl}}
-                <source
-                  srcset={{this.darkLogoUrl}}
-                  media="(prefers-color-scheme: dark)"
-                />
-              {{/if}}
-              <img src={{this.logoUrl}} alt={{this.title}} />
-            </picture>
+            <img src={{this.logoSrc}} alt={{this.title}} />
           {{else}}
             <span>{{this.title}}</span>
           {{/if}}
