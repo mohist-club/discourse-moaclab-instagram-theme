@@ -150,9 +150,7 @@ RSpec.describe "Instagram theme", unless: MEASUREMENT_RUN do
       visit(studio.url)
 
       expect(page).to have_css("body.ig-studio-page.ig-explore")
-      expect(page).to have_css(
-        ".ig-studio__link--discord[href='https://discord.gg/moaclab-test']",
-      )
+      expect(page).to have_css(".ig-studio__link--discord[href='https://discord.gg/moaclab-test']")
       expect(page).to have_css(".ig-studio__link--website", text: "example.com")
       expect(page).to have_css(".ig-studio__tab", count: 4)
       expect(page).to have_css(".ig-studio__tab--posts.is-active")
