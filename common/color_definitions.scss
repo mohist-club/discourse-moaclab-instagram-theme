@@ -90,6 +90,29 @@ $ig-love: #ed4956; // like / heart red
   --ig-feed-width: 470px; // instagram.com feed column
   --ig-radius: 8px;
   --ig-radius-lg: 12px;
+
+  // Instagram profile page standard (2026-12, measured from instagram.com
+  // at 1x): every profile-like page reads these — studio pages, the
+  // studios page, Explore, /viewer (CAD Viewer component) and
+  // /custom-services. Three widths, all centred: header + buttons 680,
+  // tab bar 784, grid 1136.
+  --ig-profile-width: 680px;
+  --ig-profile-ring: 164px; // gradient ring, outer
+  --ig-profile-info-gap: 20px; // ring → name column
+  --ig-profile-name: 24px;
+  --ig-profile-btn-height: 44px;
+  --ig-profile-btn-radius: 8px;
+  --ig-profile-btn-gap: 8px;
+  --ig-highlight-ring: 86px; // grey hairline ring, outer
+  --ig-highlight-gap: 11px; // 97px centre to centre
+  --ig-tabs-width: 784px;
+  --ig-tabs-height: 44px;
+  --ig-tab-icon: 24px;
+  --ig-tab-muted: #{dark-light-choose(#8e8e8e, #a8a8a8)};
+  --ig-tab-underline: 64px; // 2px tall, on the grid's 1px top line
+  --ig-grid-width: 1136px;
+  --ig-grid-gap: 1px;
+  --ig-grid-radius: 4px; // outer corners only
   --ig-font:
     -apple-system, blinkmacsystemfont, "Segoe UI", roboto, helvetica, arial,
     "PingFang SC", "Microsoft YaHei", sans-serif;
