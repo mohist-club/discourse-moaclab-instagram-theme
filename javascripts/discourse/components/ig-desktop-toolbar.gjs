@@ -8,6 +8,18 @@ import { i18n } from "discourse-i18n";
 import { modifier } from "ember-modifier";
 import { desktopApp } from "../lib/ig-desktop-app";
 
+// "(3) 帖子标题 - Moaclab" → "帖子标题"
+function pageTitleText() {
+  const site = (
+    document.querySelector("meta[property='og:site_name']")?.content || ""
+  ).trim();
+  let title = (document.title || "").replace(/^\(\d+\)\s*/, "").trim();
+  if (site && title.endsWith(` - ${site}`)) {
+    title = title.slice(0, -(site.length + 3)).trim();
+  }
+  return title;
+}
+
 // The desktop client's toolbar (design A): back / forward, the page title,
 // search, reload and New post; on Windows also the window buttons, since
 // the client draws its own title bar there. The toolbar is the window's
@@ -40,7 +52,8 @@ export default class IgDesktopToolbar extends Component {
       characterData: true,
       subtree: true,
     });
-    this.syncTitle();
+    // set, never read, while the component is being created
+    this.pageTitle = pageTitleText();
   }
 
   willDestroy() {
@@ -65,16 +78,10 @@ export default class IgDesktopToolbar extends Component {
     return i18n(themePrefix(`ig.desktop_app.${key}`));
   }
 
-  // "(3) 帖子标题 - Moaclab" → "帖子标题"
+  // the title from the observer: later than the render that read it
   @action
   syncTitle() {
-    const site = (
-      document.querySelector("meta[property='og:site_name']")?.content || ""
-    ).trim();
-    let title = (document.title || "").replace(/^\(\d+\)\s*/, "").trim();
-    if (site && title.endsWith(` - ${site}`)) {
-      title = title.slice(0, -(site.length + 3)).trim();
-    }
+    const title = pageTitleText();
     if (title !== this.pageTitle) {
       this.pageTitle = title;
     }
