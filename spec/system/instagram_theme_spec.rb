@@ -279,7 +279,13 @@ RSpec.describe "Instagram theme", unless: MEASUREMENT_RUN do
     # what the Moaclab desktop client injects before the page's own scripts
     def open_in_desktop_client(path, platform: "windows")
       script = <<~JS
-          document.documentElement.classList.add("moaclab-desktop", "moaclab-desktop--#{platform}");
+          // init scripts can run before <html> exists
+          new MutationObserver((_, observer) => {
+            if (document.documentElement) {
+              document.documentElement.classList.add("moaclab-desktop");
+              observer.disconnect();
+            }
+          }).observe(document, { childList: true });
           window.moaclabDesktop = {
             platform: "#{platform}", version: "0.0.0",
             command() {}, minimize() {}, toggleMaximize() {}, toggleFullscreen() {}, close() {},
