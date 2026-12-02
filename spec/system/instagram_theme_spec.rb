@@ -278,8 +278,7 @@ RSpec.describe "Instagram theme", unless: MEASUREMENT_RUN do
   describe "desktop client mode" do
     # what the Moaclab desktop client injects before the page's own scripts
     def open_in_desktop_client(path, platform: "windows")
-      page.driver.with_playwright_page do |pw|
-        pw.add_init_script(script: <<~JS)
+      script = <<~JS
           document.documentElement.classList.add("moaclab-desktop", "moaclab-desktop--#{platform}");
           window.moaclabDesktop = {
             platform: "#{platform}", version: "0.0.0",
@@ -287,7 +286,7 @@ RSpec.describe "Instagram theme", unless: MEASUREMENT_RUN do
             notify() {}, setBadge() {}, openExternal() {},
           };
         JS
-      end
+      page.driver.with_playwright_page { |pw| pw.add_init_script(script: script) }
       visit(path)
     end
 
