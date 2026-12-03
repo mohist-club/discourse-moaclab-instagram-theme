@@ -365,6 +365,7 @@ RSpec.describe "Instagram theme", unless: MEASUREMENT_RUN do
             detail: { command: #{name.to_json} }, cancelable: true,
           }));
         JS
+
       send_client_command.call("select-tab-2")
       expect(page).to have_css(".ig-app-tab:nth-child(2).is-active")
       expect(page).to have_current_path(%r{/t/#{visit_topic.slug}/#{visit_topic.id}})
