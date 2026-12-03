@@ -407,6 +407,10 @@ html.moaclab-desktop:has(> body.ig-desktop-app) {
 
   &--reload {
     @include ig-app-glyph($ig-refresh, 17px);
+
+    &.is-checking::before {
+      animation: ig-app-spin 0.8s linear infinite;
+    }
   }
 
   &--search {
@@ -836,6 +840,80 @@ body.ig-auth-embed {
     &:hover {
       background: #c42b1c;
       color: #fff;
+    }
+  }
+}
+
+@keyframes ig-app-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// ---- the page scrollbar: from under the tab bar down ----
+// The native one spans the whole window, so the fixed tab bar stops
+// short of it. It is hidden and ig-app-scrollbar.gjs draws a thin one
+// that starts below the bar (the window still does the scrolling).
+.ig-app-scrollbar {
+  display: none;
+}
+
+@media (width >= 768px) {
+  html.moaclab-desktop:has(> body.ig-desktop-app) {
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  body.ig-desktop-app .ig-app-scrollbar {
+    position: fixed;
+    top: $ig-app-toolbar;
+    right: 0;
+    bottom: 0;
+    z-index: 204;
+    display: block;
+    width: 12px;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .ig-app-scrollbar__thumb {
+    position: absolute;
+    top: 0;
+    right: 2px;
+    width: 6px;
+    min-height: 32px;
+    border-radius: 6px;
+    background: rgb(0 0 0 / 32%);
+    opacity: 0;
+    transition:
+      opacity 0.2s ease,
+      width 0.15s ease;
+
+    .ig-app-scrollbar.is-active &,
+    .ig-app-scrollbar:hover & {
+      opacity: 1;
+    }
+
+    .ig-app-scrollbar:hover &,
+    .ig-app-scrollbar.is-dragging & {
+      width: 8px;
+      background: rgb(0 0 0 / 45%);
+    }
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .ig-app-scrollbar__thumb {
+      background: rgb(255 255 255 / 30%);
+
+      .ig-app-scrollbar:hover &,
+      .ig-app-scrollbar.is-dragging & {
+        background: rgb(255 255 255 / 45%);
+      }
     }
   }
 }
