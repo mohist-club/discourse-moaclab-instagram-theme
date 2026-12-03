@@ -127,16 +127,31 @@ export default class IgAuthDialog extends Component {
 }
 
 // what Discourse's own social log-in buttons do: POST to /auth/<provider>
-export function startExternalLogin(name) {
+// with a fresh CSRF token (the page has no csrf-token meta tag any more;
+// without a valid token Discourse answers "authorization timed out, or you
+// have switched browsers")
+export async function startExternalLogin(name) {
+  let token = "";
+  try {
+    const response = await fetch(getURL("/session/csrf"), {
+      headers: {
+        "X-Requested-With": "XMLHttpRequest",
+        Accept: "application/json",
+      },
+      credentials: "same-origin",
+    });
+    token = (await response.json())?.csrf || "";
+  } catch {
+    token = document.querySelector("meta[name='csrf-token']")?.content || "";
+  }
   const form = document.createElement("form");
   form.method = "post";
   form.action = getURL(`/auth/${name}`);
-  const token = document.createElement("input");
-  token.type = "hidden";
-  token.name = "authenticity_token";
-  token.value =
-    document.querySelector("meta[name='csrf-token']")?.content || "";
-  form.append(token);
+  const input = document.createElement("input");
+  input.type = "hidden";
+  input.name = "authenticity_token";
+  input.value = token;
+  form.append(input);
   document.body.append(form);
   form.submit();
 }

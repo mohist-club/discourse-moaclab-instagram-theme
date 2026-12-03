@@ -693,9 +693,10 @@ html.moaclab-desktop:has(> body.ig-desktop-app) {
   }
 }
 
-// the page inside the frame: only its form, on the card's colour (an
-// opaque page: a transparent frame shows a white or black canvas when its
-// colour scheme differs from the app's)
+// the page inside the frame: only its form, on the card's colour (the
+// frame is phone-width, so Discourse renders its mobile view: its bottom
+// nav goes too). An opaque page: a transparent frame shows a white or
+// black canvas when its colour scheme differs from the app's)
 html.ig-auth-embed,
 body.ig-auth-embed {
   min-height: 0 !important;
@@ -707,6 +708,8 @@ body.ig-auth-embed {
   .d-header-wrap,
   .sidebar-wrapper,
   .ig-dock,
+  .ig-bottom-nav,
+  .footer-nav,
   .ig-right,
   .ig-app-sidehead,
   .ig-app-toolbar,
