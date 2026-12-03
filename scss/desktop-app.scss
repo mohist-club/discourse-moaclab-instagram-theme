@@ -25,6 +25,8 @@ $ig-app-traffic-lights-w: 80px;
 
 // glyphs only the client chrome uses
 $ig-app-sidebar-ico: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round'%3E%3Crect x='3' y='4.5' width='18' height='15' rx='3'/%3E%3Cpath d='M9.5 4.5v15'/%3E%3C/svg%3E";
+$ig-app-bell: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8'/%3E%3Cpath d='M10 21h4'/%3E%3C/svg%3E";
+$ig-app-download: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v11M7 10l5 5 5-5M5 20h14'/%3E%3C/svg%3E";
 $ig-app-plus: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E";
 $ig-app-min: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23000' stroke-width='1'%3E%3Cpath d='M0 5h10'/%3E%3C/svg%3E";
 $ig-app-max: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23000' stroke-width='1'%3E%3Crect x='.5' y='.5' width='9' height='9'/%3E%3C/svg%3E";
@@ -288,14 +290,14 @@ html.moaclab-desktop:has(> body.ig-desktop-app) {
     height: $ig-app-toolbar;
     padding: 0 16px;
     border-bottom: 1px solid var(--ig-border);
-    background: var(--ig-card);
+    background: var(--ig-app-sidebar);
     color: var(--ig-ink);
     user-select: none;
   }
 
   // top left: show / hide sidebar, back, forward. Over the client sidebar's
-  // top when it is shown (with a New row under them); otherwise (sidebar
-  // hidden, admin pages) over the toolbar's left end.
+  // top, right-aligned, when it is shown; otherwise (sidebar hidden, admin
+  // pages) over the tab bar's left end.
   body.ig-desktop-app .ig-app-sidehead {
     position: fixed;
     top: 0;
@@ -312,7 +314,8 @@ html.moaclab-desktop:has(> body.ig-desktop-app) {
     gap: 2px;
     align-items: center;
     height: $ig-app-toolbar;
-    padding: 0 10px 0 15px; // first glyph over the icon column (x 30)
+    justify-content: flex-end; // right-aligned in the sidebar
+    padding: 0 10px 0 15px;
   }
 
   body.ig-desktop-app--macos .ig-app-sidehead__bar {
@@ -338,7 +341,7 @@ html.moaclab-desktop:has(> body.ig-desktop-app) {
     }
 
     .ig-app-toolbar {
-      padding-left: 16px;
+      padding-left: 8px;
     }
 
     // New post and Search are the sidebar's first rows
@@ -410,15 +413,231 @@ html.moaclab-desktop:has(> body.ig-desktop-app) {
   &--search {
     @include ig-app-glyph($ig-search, 17px);
   }
+
+  &--bell {
+    @include ig-app-glyph($ig-app-bell, 18px);
+  }
 }
 
-.ig-app-toolbar__title {
+// ---- tabs ----
+.ig-app-tabs {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 4px;
+  align-items: center;
+  align-self: stretch;
   min-width: 0;
   overflow: hidden;
-  font-size: 15px;
-  font-weight: 600;
+}
+
+.ig-app-tab {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 1 200px;
+  gap: 4px;
+  align-items: center;
+  min-width: 72px;
+  height: 32px;
+  padding: 0 6px 0 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--ig-muted);
+  font-size: 13px;
+
+  &:hover {
+    background: var(--ig-hover);
+    color: var(--ig-ink);
+  }
+
+  &.is-active {
+    border-color: var(--ig-border);
+    background: var(--ig-card);
+    color: var(--ig-ink);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 6%);
+  }
+}
+
+.ig-app-tab__main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  align-self: stretch;
+  min-width: 0;
+  padding: 0 0 0 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+
+  &:focus-visible {
+    outline: 2px solid var(--ig-ink);
+    outline-offset: -2px;
+    border-radius: 8px;
+  }
+}
+
+.ig-app-tab__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.ig-app-tab__close {
+  @include ig-app-glyph($ig-app-close, 8px);
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ig-muted);
+  opacity: 0;
+
+  .ig-app-tab:hover &,
+  .ig-app-tab.is-active & {
+    opacity: 1;
+  }
+
+  &:hover {
+    background: var(--ig-hover);
+    color: var(--ig-ink);
+  }
+}
+
+// ---- Update (when the client found a new version) ----
+.ig-app-update {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--ig-btn-primary);
+  color: #fff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    filter: brightness(1.08);
+  }
+
+  &:disabled {
+    opacity: 0.7;
+    cursor: progress;
+  }
+}
+
+.ig-app-update__ico {
+  @include ig-app-glyph($ig-app-download, 14px);
+}
+
+// ---- notifications: Discourse's own user menu under the bell ----
+.ig-app-btn--bell {
+  position: relative;
+
+  &.is-open {
+    background: var(--ig-hover);
+  }
+}
+
+.ig-app-badge {
+  position: absolute;
+  top: 1px;
+  right: 0;
+  box-sizing: border-box;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--ig-love);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+.ig-app-usermenu {
+  position: fixed;
+  top: $ig-app-toolbar + 4px;
+  right: 8px;
+  z-index: 1100;
+
+  .user-menu-dropdown-wrapper,
+  .menu-panel {
+    position: relative;
+    inset: auto;
+  }
+
+  .menu-panel {
+    max-height: calc(100dvh - #{$ig-app-toolbar + 16px});
+    border-radius: 12px;
+    box-shadow: 0 8px 28px rgb(0 0 0 / 18%);
+  }
+}
+
+// ---- log-in / sign-up dialog (api-initializers/ig-desktop-app.js) ----
+.ig-auth-frame {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+}
+
+// the page inside the frame: only its card, on a dimmed backdrop
+html.ig-auth-embed,
+body.ig-auth-embed {
+  background: transparent !important;
+}
+
+body.ig-auth-embed {
+  .d-header-wrap,
+  .sidebar-wrapper,
+  .ig-dock {
+    display: none !important;
+  }
+
+  #main-outlet-wrapper {
+    display: block;
+    padding: 0;
+  }
+
+  #main-outlet {
+    padding: 0;
+  }
+
+  .login-fullpage,
+  .signup-fullpage {
+    background: rgb(0 0 0 / 45%);
+    animation: ig-auth-dim 0.2s ease-out;
+
+    &::before {
+      display: none;
+    }
+  }
+}
+
+@keyframes ig-auth-dim {
+  from {
+    background: rgb(0 0 0 / 0%);
+  }
 }
 
 .ig-app-toolbar__actions {

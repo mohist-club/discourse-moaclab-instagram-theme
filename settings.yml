@@ -207,5 +207,12 @@ instagram_cad_viewer:
 desktop_app_mode:
   default: true
   description:
-    en: "Inside the Moaclab desktop client (macOS / Windows) only: the rail becomes the client's sidebar (always expanded, with boards and tools) and a toolbar with back / forward, search, reload and New post replaces the header; on Windows it also holds the window buttons. Browsers are never affected. Off: the client shows the site as a browser does."
-    zh_CN: "仅在 Moaclab 桌面客户端（macOS / Windows）里生效：左栏变成客户端侧栏（常展开，并列出板块和工具），顶部头部换成客户端工具栏（后退、前进、搜索、刷新、发帖；Windows 上还有窗口按钮）。浏览器访问不受影响。关闭则客户端里和浏览器显示一样。"
+    en: "Inside the Moaclab desktop client (macOS / Windows) only: the rail becomes the client's sidebar (always expanded, with boards and tools) and a tab bar replaces the header (topics open in new tabs; notifications, update and reload on the right; window buttons on Windows); log-in and sign-up open in a dialog. Browsers are never affected. Off: the client shows the site as a browser does."
+    zh_CN: "仅在 Moaclab 桌面客户端（macOS / Windows）里生效：左栏变成客户端侧栏（常展开，并列出板块和工具），顶部头部换成多标签栏（帖子详情在新标签打开，右侧有通知、更新和刷新；Windows 上还有窗口按钮），登录和注册以弹窗打开。浏览器访问不受影响。关闭则客户端里和浏览器显示一样。"
+
+desktop_app_sidebar_links:
+  type: list
+  default: "Typing=/typing|活动=/c/event/5|工作室=studios|图纸=/viewer|交易=/custom-services|问答/求助=/c/faq/4"
+  description:
+    en: "Desktop client sidebar: the links under 板块, in this order, each written name=link (e.g. 图纸=/viewer). The link \"studios\" is the studios page. Icons come from the same link in Discourse's own sidebar."
+    zh_CN: "桌面客户端侧栏「板块」下的链接，按顺序显示，每项写成 名称=链接（如 图纸=/viewer）。链接写 studios 表示工作室页。图标取 Discourse 原生侧栏里同一链接的图标。"

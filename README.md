@@ -67,7 +67,8 @@ https://github.com/mohist-club/discourse-moaclab-instagram-theme.git
 | `instagram_mobile_layout` | 开 | 手机端 Instagram 顶栏与各页面排版 |
 | `instagram_custom_services` | 开 | /custom-services 页使用主题样式 |
 | `instagram_cad_viewer` | 开 | /viewer 模型预览页使用主题样式 |
-| `desktop_app_mode` | 开 | 仅桌面客户端内：客户端侧栏和工具栏（浏览器不受影响） |
+| `desktop_app_mode` | 开 | 仅桌面客户端内：客户端侧栏、多标签栏（通知、更新按钮）、登录注册弹窗（浏览器不受影响） |
+| `desktop_app_sidebar_links` | Typing、活动、工作室、图纸、交易、问答/求助 | 客户端侧栏「板块」下的链接，每项 名称=链接 |
 
 ## 结构
 
@@ -107,6 +108,6 @@ pnpm lint
 
 性能、Web Vitals / SEO 和 Lighthouse 测量较慢，单独放在 `.github/workflows/theme-measurements.yml`：每周一自动跑一次，也可以在 GitHub 的 Actions 页选「Theme Measurements」→「Run workflow」随时运行。结果在系统测试日志的 `IGPERF`、`IGVITALS`、`IGCRAWL`、`IGLH` 行。
 
-当前版本：1.49.0（`about.json` 的 `theme_version`）。
+当前版本：1.50.0（`about.json` 的 `theme_version`）。
 
 最低 Discourse 版本随官方 CI 的 `.discourse-compatibility` 跟踪。
