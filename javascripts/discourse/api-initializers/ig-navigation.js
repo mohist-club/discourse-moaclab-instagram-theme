@@ -1462,6 +1462,7 @@ function ensureRightSidebar(api, siteSettings) {
   const links = [
     ["/about", t("right.about")],
     ["/faq", t("right.faq")],
+    settings.desktop_download_page ? ["/download", t("right.download")] : null,
     ["/badges", t("right.badges")],
     ["/u", t("right.users")],
     ["/categories", t("right.categories")],

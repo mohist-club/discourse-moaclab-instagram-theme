@@ -204,6 +204,12 @@ instagram_cad_viewer:
     en: "The /viewer model preview (from the CAD viewer component) in the theme's look: the page spans from the rail to the right edge, a profile-style header with Instagram buttons, the canvas and settings column as one card like the post pop-up, profile-style tabs, chip and ink controls, and floating pill toolbars. Every control works as before. Off: the component's own styling."
     zh_CN: "/viewer 模型预览页（由 CAD 查看器组件提供）使用主题样式：页面从左侧导航铺到右边缘，页头改为主页式标题和 Instagram 按钮，画布与设置栏合成一张卡片（类似帖子弹窗），设置栏用主页式标签、胶囊按钮和墨色开关，工具栏和视角按钮改为悬浮胶囊。所有功能不变。关闭则为组件自带样式。"
 
+desktop_download_page:
+  default: true
+  description:
+    en: "A \"Desktop app\" link after About · Help at the bottom of the right column, leading to /download: the Moaclab desktop client's page (macOS / Windows downloads of the latest release, features, install notes). Off: no link."
+    zh_CN: "右侧栏底部「关于 · 帮助」后显示「下载客户端」，打开 /download 客户端介绍页（最新版本的 macOS / Windows 下载、功能、安装说明）。关闭则不显示入口。"
+
 desktop_app_mode:
   default: true
   description:
