@@ -7,6 +7,7 @@ import { modifier } from "ember-modifier";
 import formatDate from "discourse/helpers/format-date";
 import { ajax } from "discourse/lib/ajax";
 import { i18n } from "discourse-i18n";
+import { desktopApp } from "../lib/ig-desktop-app";
 
 // Instagram's floating "Messages" dock (instagram.com, 2026), backed by
 // Discourse personal messages. Collapsed: a 248×54 pill (Direct glyph,
@@ -60,7 +61,9 @@ export default class IgMessagesDock extends Component {
       !!settings.instagram_messages_dock &&
       !!this.currentUser &&
       this.currentUser.can_send_private_messages !== false &&
-      !this.site.mobileView
+      !this.site.mobileView &&
+      // the desktop client has its own sidebar and notifications instead
+      !desktopApp()
     );
   }
 
