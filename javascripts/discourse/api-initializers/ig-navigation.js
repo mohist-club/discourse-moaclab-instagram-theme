@@ -344,13 +344,19 @@ function ensureRail(api, siteSettings) {
   // bottom group, like Instagram's "More" + "Also from Meta":
   //   更多       -> account menu (settings, activity, bookmarks, sign out)
   //   社区与工具 -> 活动 / 资源 categories, then the sidebar's tools section
+  // The desktop client's sidebar ends in one account row instead (avatar,
+  // name, the More menu on click); its tools are already listed above.
   appCategories(site);
   const foot = document.createElement("div");
   foot.className = "ig-rail-foot";
-  foot.append(
-    menuButton("more", "menu", () => accountGroups(user, api)),
-    menuButton("apps", "apps", () => toolGroups(site))
-  );
+  if (isDesktopAppActive()) {
+    foot.append(desktopAppAccount(user, api));
+  } else {
+    foot.append(
+      menuButton("more", "menu", () => accountGroups(user, api)),
+      menuButton("apps", "apps", () => toolGroups(site))
+    );
+  }
   rail.append(foot);
 
   sections.prepend(rail);
@@ -455,6 +461,11 @@ function menuButton(key, icon, groups) {
   btn.innerHTML = `<span class="ig-rail-ico ig-rail-ico--${icon}"></span><span class="ig-rail-label">${railLabel(
     key
   )}</span>`;
+  bindMenu(btn, groups);
+  return btn;
+}
+
+function bindMenu(btn, groups) {
   btn.addEventListener("click", (event) => {
     event.stopPropagation();
     const wasOpen = btn.getAttribute("aria-expanded") === "true";
@@ -463,6 +474,52 @@ function menuButton(key, icon, groups) {
       openMorePanel(groups(), btn);
     }
   });
+}
+
+// the client sidebar's account row: avatar · name · username, opening the
+// account (More) menu; signed out, a Log in row
+function desktopAppAccount(user, api) {
+  if (!user) {
+    const a = railLink({
+      key: "login",
+      href: "/login",
+      icon: "profile",
+      label: t("menu.log_in"),
+    });
+    a.classList.add("ig-app-account");
+    return a;
+  }
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "ig-rail-link ig-rail-menu-btn ig-app-account";
+  btn.dataset.key = "account";
+  btn.setAttribute("aria-haspopup", "menu");
+  btn.setAttribute("aria-expanded", "false");
+
+  const ico = document.createElement("span");
+  ico.className = "ig-rail-ico ig-rail-ico--avatar";
+  const img = document.createElement("img");
+  img.src = user.avatar_template?.replace("{size}", "48") || "";
+  img.alt = "";
+  ico.append(img);
+
+  const label = document.createElement("span");
+  label.className = "ig-rail-label ig-app-account__name";
+  const name = (user.name || "").trim();
+  label.textContent = name || user.username;
+  if (name && name !== user.username) {
+    const sub = document.createElement("span");
+    sub.className = "ig-app-account__sub";
+    sub.textContent = ` · ${user.username}`;
+    label.append(sub);
+  }
+
+  const chevron = document.createElement("span");
+  chevron.className = "ig-app-account__chevron";
+  chevron.setAttribute("aria-hidden", "true");
+
+  btn.append(ico, label, chevron);
+  bindMenu(btn, () => accountGroups(user, api));
   return btn;
 }
 

@@ -6,17 +6,23 @@
 // get it.
 //  - the rail is always expanded as a 232px sidebar, with the
 //    boards (板块) and tools under the nav
-//  - the header gives way to a fixed toolbar: back / forward,
-//    title, search, reload, New post (+ window buttons on
-//    Windows, where the client has no system title bar)
-//  - macOS: the traffic lights sit over the sidebar's top
+//  - the sidebar's head: show / hide sidebar, back, forward
+//    (beside the macOS traffic lights) and a New row; it ends
+//    in an account row instead of More / 社区与工具
+//  - the header gives way to a fixed toolbar: title, search,
+//    reload (+ window buttons on Windows, where the client has
+//    no system title bar)
 // =========================================================
 
 $ig-app-sidebar: 232px;
 $ig-app-toolbar: 52px;
-$ig-app-traffic-lights: 40px;
+$ig-app-new-row: 44px;
 
-// glyphs only the toolbar uses
+// the traffic lights: x 18, three 14px buttons 20px apart
+$ig-app-traffic-lights-w: 80px;
+
+// glyphs only the client chrome uses
+$ig-app-sidebar-ico: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round'%3E%3Crect x='3' y='4.5' width='18' height='15' rx='3'/%3E%3Cpath d='M9.5 4.5v15'/%3E%3C/svg%3E";
 $ig-app-plus: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E";
 $ig-app-min: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23000' stroke-width='1'%3E%3Cpath d='M0 5h10'/%3E%3C/svg%3E";
 $ig-app-max: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23000' stroke-width='1'%3E%3Crect x='.5' y='.5' width='9' height='9'/%3E%3C/svg%3E";
@@ -82,12 +88,14 @@ html.moaclab-desktop:has(> body.ig-desktop-app) {
       opacity: 0;
     }
 
+    // room for the sidebar head (.ig-app-sidehead); the window already
+    // says Moaclab, so no logo row
     #ig-rail {
-      padding: 6px 0 10px;
+      padding: #{$ig-app-toolbar + $ig-app-new-row} 0 10px;
     }
 
     .ig-logo {
-      margin: 0 0 6px;
+      display: none;
     }
 
     .ig-rail-nav {
@@ -134,7 +142,7 @@ html.moaclab-desktop:has(> body.ig-desktop-app) {
       }
     }
 
-    // search and New post live in the toolbar
+    // search and New post live in the sidebar head and toolbar
     .ig-rail-link[data-key="search"],
     .ig-rail-link[data-key="create"] {
       display: none;
@@ -161,6 +169,64 @@ html.moaclab-desktop:has(> body.ig-desktop-app) {
     .ig-right {
       display: none;
     }
+
+    // the account row at the bottom
+    .ig-rail-foot {
+      margin-inline: -10px;
+      padding: 8px 10px 0;
+      border-top: 1px solid var(--ig-border);
+    }
+
+    .ig-app-account {
+      height: 44px;
+
+      .ig-rail-ico--avatar,
+      .ig-rail-ico--avatar img {
+        flex-basis: 28px;
+        width: 28px;
+        height: 28px;
+      }
+
+      &:hover,
+      &[aria-expanded="true"] {
+        background: rgb(0 0 0 / 5%);
+      }
+    }
+
+    .ig-app-account__name {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      font-size: 15px;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .ig-app-account__sub {
+      color: var(--ig-muted);
+      font-size: 14px;
+    }
+
+    .ig-app-account__chevron {
+      @include ig-app-glyph($ig-chevron, 14px);
+      color: var(--ig-muted);
+
+      &::before {
+        transform: rotate(90deg);
+      }
+    }
+  }
+
+  // sidebar hidden (the sidebar head's first button): the content and the
+  // toolbar take the whole width
+  body.ig-desktop-app.ig-desktop-shell.has-sidebar-page.ig-app-sidebar-collapsed:not(
+      .admin-interface
+    ) {
+    --d-sidebar-width: 0px;
+
+    .sidebar-wrapper {
+      display: none;
+    }
   }
 
   // dark mode: the hover and active pills lighten instead
@@ -170,38 +236,22 @@ html.moaclab-desktop:has(> body.ig-desktop-app) {
         background: rgb(255 255 255 / 6%);
       }
 
-      .ig-rail-link.active {
+      .ig-rail-link.active,
+      .ig-app-account:hover,
+      .ig-app-account[aria-expanded="true"] {
         background: rgb(255 255 255 / 10%);
       }
     }
   }
-
-  // macOS: room for the traffic lights above the logo
-  body.ig-desktop-app--macos.ig-desktop-shell:not(.admin-interface) #ig-rail {
-    padding-top: $ig-app-traffic-lights;
-  }
 }
 
-// ---- the toolbar ----
-.ig-app-dragstrip {
-  display: none;
-}
-
+// ---- the sidebar head and the toolbar ----
+.ig-app-sidehead,
 .ig-app-toolbar {
   display: none;
 }
 
 @media (width >= 768px) {
-  body.ig-desktop-app--macos .ig-app-dragstrip {
-    position: fixed;
-    top: 0;
-    left: 0;
-    z-index: 211;
-    display: block;
-    width: $ig-app-sidebar;
-    height: $ig-app-traffic-lights;
-  }
-
   body.ig-desktop-app .ig-app-toolbar {
     position: fixed;
     top: 0;
@@ -220,23 +270,103 @@ html.moaclab-desktop:has(> body.ig-desktop-app) {
     user-select: none;
   }
 
+  // top left: show / hide sidebar, back, forward. Over the client sidebar's
+  // top when it is shown (with a New row under them); otherwise (sidebar
+  // hidden, admin pages) over the toolbar's left end.
+  body.ig-desktop-app .ig-app-sidehead {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 211;
+    display: block;
+    color: var(--ig-ink);
+    user-select: none;
+  }
+
+  .ig-app-sidehead__bar {
+    box-sizing: border-box;
+    display: flex;
+    gap: 2px;
+    align-items: center;
+    height: $ig-app-toolbar;
+    padding: 0 10px;
+  }
+
+  body.ig-desktop-app--macos .ig-app-sidehead__bar {
+    padding-left: $ig-app-traffic-lights-w;
+  }
+
+  .ig-app-new {
+    box-sizing: border-box;
+    display: none;
+    gap: 12px;
+    align-items: center;
+    width: calc(100% - 20px);
+    height: 36px;
+    margin: 2px 10px 6px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--ig-ink);
+    font-family: inherit;
+    font-size: 14px;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--ig-hover);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--ig-ink);
+      outline-offset: -2px;
+    }
+  }
+
+  .ig-app-new__ico {
+    @include ig-app-glyph($ig-app-plus, 20px);
+  }
+
+  // the toolbar leaves room for the head's three buttons
+  body.ig-desktop-app .ig-app-toolbar {
+    padding-left: 10px + 3 * 32px + 12px;
+  }
+
+  body.ig-desktop-app--macos .ig-app-toolbar {
+    padding-left: $ig-app-traffic-lights-w + 3 * 32px + 12px;
+  }
+
+  // the client sidebar shown
+  body.ig-desktop-app.ig-desktop-shell.has-sidebar-page:not(
+      .admin-interface,
+      .ig-app-sidebar-collapsed
+    ) {
+    .ig-app-sidehead {
+      width: $ig-app-sidebar;
+    }
+
+    .ig-app-new {
+      display: flex;
+    }
+
+    .ig-app-toolbar {
+      padding-left: 16px;
+    }
+
+    // New post is the sidebar's New row
+    .ig-app-create {
+      display: none;
+    }
+  }
+
   // admin pages: Discourse's own sidebar, which has no fixed width var here
   body.ig-desktop-app.admin-interface .ig-app-toolbar {
     left: 0;
   }
 
-  body.ig-desktop-app--macos.admin-interface .ig-app-toolbar {
-    padding-left: 88px; // the traffic lights
-  }
-
   body.ig-desktop-app--windows .ig-app-toolbar {
     padding-right: 0;
   }
-}
-
-.ig-app-toolbar__nav {
-  display: flex;
-  gap: 2px;
 }
 
 .ig-app-btn {
@@ -262,6 +392,16 @@ html.moaclab-desktop:has(> body.ig-desktop-app) {
     outline-offset: -2px;
   }
 
+  &:disabled {
+    background: transparent;
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  &--sidebar {
+    @include ig-app-glyph($ig-app-sidebar-ico);
+  }
+
   &--back {
     @include ig-app-glyph($ig-chevron);
 
@@ -281,7 +421,6 @@ html.moaclab-desktop:has(> body.ig-desktop-app) {
 
 .ig-app-toolbar__title {
   min-width: 0;
-  margin-left: 6px;
   overflow: hidden;
   font-size: 15px;
   font-weight: 600;

@@ -20,9 +20,31 @@ function pageTitleText() {
   return title;
 }
 
-// The desktop client's toolbar (design A): back / forward, the page title,
-// search, reload and New post; on Windows also the window buttons, since
-// the client draws its own title bar there. The toolbar is the window's
+const COLLAPSED_KEY = "moaclab-desktop-sidebar-collapsed";
+const COLLAPSED_CLASS = "ig-app-sidebar-collapsed";
+
+function readCollapsed() {
+  try {
+    return window.localStorage.getItem(COLLAPSED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeCollapsed(value) {
+  try {
+    window.localStorage.setItem(COLLAPSED_KEY, value ? "1" : "0");
+  } catch {
+    // private window or blocked storage: the choice lasts until reload
+  }
+}
+
+// The desktop client's chrome (design A).
+// Sidebar head (over the sidebar's top, beside the macOS traffic lights):
+// show / hide the sidebar, back, forward, and a New row under them.
+// Toolbar: the page title, search, reload (New post too while the sidebar
+// is hidden); on Windows also the window buttons, since the client draws
+// its own title bar there. The toolbar is the window's
 // drag handle (data-tauri-drag-region="deep": anywhere but its controls),
 // and double-clicking it maximises, as a native title bar does.
 // Menu and keyboard commands from the client arrive as
@@ -35,6 +57,9 @@ export default class IgDesktopToolbar extends Component {
 
   @tracked query = "";
   @tracked pageTitle = "";
+  @tracked collapsed = false;
+  @tracked canGoBack = true;
+  @tracked canGoForward = true;
 
   searchInput = null;
   titleObserver = null;
@@ -52,14 +77,19 @@ export default class IgDesktopToolbar extends Component {
       characterData: true,
       subtree: true,
     });
+    this.router.on("routeDidChange", this.syncHistory);
     // set, never read, while the component is being created
     this.pageTitle = pageTitleText();
+    this.collapsed = readCollapsed();
+    document.body.classList.toggle(COLLAPSED_CLASS, this.collapsed);
   }
 
   willDestroy() {
     super.willDestroy(...arguments);
     window.removeEventListener("moaclab-desktop:command", this.onCommand);
     this.titleObserver?.disconnect();
+    this.router.off("routeDidChange", this.syncHistory);
+    document.body.classList.remove(COLLAPSED_CLASS);
   }
 
   get show() {
@@ -87,6 +117,32 @@ export default class IgDesktopToolbar extends Component {
     }
   }
 
+  // the Navigation API, where the webview has it (WebView2; newer WebKit)
+  @action
+  syncHistory() {
+    const nav = window.navigation;
+    if (!nav || typeof nav.canGoBack !== "boolean") {
+      return;
+    }
+    if (nav.canGoBack !== this.canGoBack) {
+      this.canGoBack = nav.canGoBack;
+    }
+    if (nav.canGoForward !== this.canGoForward) {
+      this.canGoForward = nav.canGoForward;
+    }
+  }
+
+  get toggleLabel() {
+    return this.t(this.collapsed ? "show_sidebar" : "hide_sidebar");
+  }
+
+  @action
+  toggleSidebar() {
+    this.collapsed = !this.collapsed;
+    writeCollapsed(this.collapsed);
+    document.body.classList.toggle(COLLAPSED_CLASS, this.collapsed);
+  }
+
   registerSearchModifier = modifier((element) => {
     this.searchInput = element;
     return () => {
@@ -105,6 +161,9 @@ export default class IgDesktopToolbar extends Component {
     } else if (command === "new-topic") {
       event.preventDefault();
       this.createTopic();
+    } else if (command === "toggle-sidebar") {
+      event.preventDefault();
+      this.toggleSidebar();
     } else if (command === "explore") {
       // the rail knows where Explore goes (instagram_explore_category)
       const href = document
@@ -186,16 +245,23 @@ export default class IgDesktopToolbar extends Component {
 
   <template>
     {{#if this.show}}
-      {{! macOS: the traffic lights sit over the sidebar's top; this strip
-          makes that part of the sidebar a drag handle too }}
-      <div class="ig-app-dragstrip" data-tauri-drag-region></div>
-      <header class="ig-app-toolbar" data-tauri-drag-region="deep">
-        <div class="ig-app-toolbar__nav">
+      <div class="ig-app-sidehead">
+        {{! the row beside the traffic lights is a drag handle too }}
+        <div class="ig-app-sidehead__bar" data-tauri-drag-region="deep">
+          <button
+            type="button"
+            class="ig-app-btn ig-app-btn--sidebar"
+            title={{this.toggleLabel}}
+            aria-label={{this.toggleLabel}}
+            aria-pressed={{if this.collapsed "false" "true"}}
+            {{on "click" this.toggleSidebar}}
+          ></button>
           <button
             type="button"
             class="ig-app-btn ig-app-btn--back"
             title={{this.t "back"}}
             aria-label={{this.t "back"}}
+            disabled={{unless this.canGoBack true}}
             {{on "click" this.back}}
           ></button>
           <button
@@ -203,9 +269,20 @@ export default class IgDesktopToolbar extends Component {
             class="ig-app-btn ig-app-btn--forward"
             title={{this.t "forward"}}
             aria-label={{this.t "forward"}}
+            disabled={{unless this.canGoForward true}}
             {{on "click" this.forward}}
           ></button>
         </div>
+        <button
+          type="button"
+          class="ig-app-new"
+          {{on "click" this.createTopic}}
+        >
+          <span class="ig-app-new__ico" aria-hidden="true"></span>
+          {{this.t "new"}}
+        </button>
+      </div>
+      <header class="ig-app-toolbar" data-tauri-drag-region="deep">
         <span class="ig-app-toolbar__title">{{this.pageTitle}}</span>
         <form class="ig-app-search" role="search" {{on "submit" this.search}}>
           <span class="ig-app-search__ico" aria-hidden="true"></span>

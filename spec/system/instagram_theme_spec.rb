@@ -315,6 +315,24 @@ RSpec.describe "Instagram theme", unless: MEASUREMENT_RUN do
       expect(page).to have_no_css(".ig-right")
     end
 
+    it "puts sidebar toggle, back / forward and New at the sidebar's top, an account row at its bottom" do
+      open_in_desktop_client("/latest", platform: "macos")
+
+      expect(page).to have_css(".ig-app-sidehead .ig-app-sidehead__bar .ig-app-btn", count: 3)
+      expect(page).to have_css(".ig-app-sidehead .ig-app-new", visible: :visible)
+      expect(page).to have_no_css(".ig-app-toolbar .ig-app-btn--back")
+      expect(page).to have_no_css(".ig-app-toolbar .ig-app-create", visible: :visible)
+      expect(page).to have_css("#ig-rail .ig-rail-foot .ig-app-account", visible: :visible)
+      expect(page).to have_no_css("#ig-rail .ig-rail-menu-btn[data-key='more']")
+      expect(page).to have_no_css("#ig-rail .ig-rail-menu-btn[data-key='apps']")
+
+      find(".ig-app-btn--sidebar").click
+
+      expect(page).to have_css("body.ig-app-sidebar-collapsed")
+      expect(page).to have_no_css(".sidebar-wrapper", visible: :visible)
+      expect(page).to have_css(".ig-app-toolbar .ig-app-create", visible: :visible)
+    end
+
     it "searches from the toolbar" do
       open_in_desktop_client("/latest", platform: "macos")
 
