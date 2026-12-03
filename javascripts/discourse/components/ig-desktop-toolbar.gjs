@@ -8,6 +8,7 @@ import UserMenuWrapper from "discourse/components/header/user-menu-wrapper";
 import DiscourseURL from "discourse/lib/url";
 import { i18n } from "discourse-i18n";
 import { desktopApp } from "../lib/ig-desktop-app";
+import IgAppScrollbar from "./ig-app-scrollbar";
 import IgSearchModal from "./ig-search-modal";
 
 const COLLAPSED_KEY = "moaclab-desktop-sidebar-collapsed";
@@ -88,6 +89,7 @@ export default class IgDesktopToolbar extends Component {
   @service composer;
   @service currentUser;
   @service modal;
+  @service dialog;
 
   @tracked pageTitle = "";
   @tracked collapsed = false;
@@ -97,6 +99,7 @@ export default class IgDesktopToolbar extends Component {
   @tracked activeId = null;
   @tracked update = null;
   @tracked updating = false;
+  @tracked checking = false;
   @tracked userMenuOpen = false;
 
   titleObserver = null;
@@ -319,6 +322,45 @@ export default class IgDesktopToolbar extends Component {
   @action
   reload() {
     window.location.reload();
+  }
+
+  // the reload button: asks the client for a new version first (clients
+  // from 0.1.8 have checkUpdate); offers it if there is one, else reloads
+  @action
+  async refresh() {
+    if (this.checking) {
+      return;
+    }
+    if (!this.app?.checkUpdate) {
+      this.reload();
+      return;
+    }
+    this.checking = true;
+    let version = null;
+    try {
+      version = await Promise.race([
+        this.app.checkUpdate(),
+        new Promise((resolve) => setTimeout(() => resolve(null), 6000)),
+      ]);
+    } catch {
+      version = null;
+    }
+    if (this.isDestroying || this.isDestroyed) {
+      return;
+    }
+    this.checking = false;
+    if (!version) {
+      this.reload();
+      return;
+    }
+    this.update = version;
+    this.dialog.confirm({
+      title: this.t("update_found_title"),
+      message: this.t("update_found", { version }),
+      confirmButtonLabel: themePrefix("ig.desktop_app.update_now"),
+      cancelButtonLabel: themePrefix("ig.desktop_app.update_later"),
+      didConfirm: () => this.installUpdate(),
+    });
   }
 
   // ---- sidebar ----
@@ -575,10 +617,12 @@ export default class IgDesktopToolbar extends Component {
           </button>
           <button
             type="button"
-            class="ig-app-btn ig-app-btn--reload"
-            title={{this.t "reload"}}
+            class="ig-app-btn ig-app-btn--reload
+              {{if this.checking 'is-checking'}}"
+            title={{this.t "reload_hint"}}
             aria-label={{this.t "reload"}}
-            {{on "click" this.reload}}
+            aria-busy={{if this.checking "true"}}
+            {{on "click" this.refresh}}
           ></button>
           {{#if this.isWindows}}
             <div class="ig-app-wincontrols">
@@ -604,6 +648,7 @@ export default class IgDesktopToolbar extends Component {
           {{/if}}
         </div>
       </header>
+      <IgAppScrollbar />
       {{#if this.userMenuOpen}}
         <div class="ig-app-usermenu">
           <UserMenuWrapper @toggleUserMenu={{this.toggleUserMenu}} />

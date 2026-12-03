@@ -288,7 +288,7 @@ RSpec.describe "Instagram theme", unless: MEASUREMENT_RUN do
 
   describe "desktop client mode" do
     # what the Moaclab desktop client injects before the page's own scripts
-    def open_in_desktop_client(path, platform: "windows", update: nil)
+    def open_in_desktop_client(path, platform: "windows", update: nil, check: nil)
       script = <<~JS
           // init scripts can run before <html> exists
           new MutationObserver((_, observer) => {
@@ -303,6 +303,7 @@ RSpec.describe "Instagram theme", unless: MEASUREMENT_RUN do
             notify() {}, setBadge() {}, openExternal() {},
             update: #{update ? "\"#{update}\"" : "null"},
             installUpdate() { window.__moaclabInstalled = true; return Promise.resolve(); },
+            #{check ? "checkUpdate() { return Promise.resolve(\"#{check}\"); }," : ""}
           };
         JS
       page.driver.with_playwright_page { |pw| pw.add_init_script(script: script) }
@@ -396,6 +397,33 @@ RSpec.describe "Instagram theme", unless: MEASUREMENT_RUN do
 
       find(".ig-app-btn--bell").click
       expect(page).to have_css(".ig-app-usermenu .user-menu")
+    end
+
+    it "checks for a new version from the reload button and offers it" do
+      open_in_desktop_client("/latest", platform: "macos", check: "9.9.9")
+
+      find(".ig-app-btn--reload").click
+
+      expect(page).to have_css(".dialog-body", text: "9.9.9")
+      expect(page).to have_css(".ig-app-update", text: "9.9.9")
+      find(".dialog-footer .btn-primary").click
+
+      expect(page.evaluate_script("window.__moaclabInstalled")).to eq(true)
+    end
+
+    it "draws the page scrollbar below the tab bar" do
+      Fabricate.times(30, :topic)
+      open_in_desktop_client("/latest", platform: "macos")
+
+      expect(page).to have_css(".ig-app-scrollbar", visible: :all)
+      top =
+        page.evaluate_script(
+          "document.querySelector('.ig-app-scrollbar').getBoundingClientRect().top",
+        )
+      expect(top).to eq(52)
+      expect(
+        page.evaluate_script("getComputedStyle(document.documentElement).scrollbarWidth"),
+      ).to eq("none")
     end
 
     it "searches from the sidebar's search dialog" do
