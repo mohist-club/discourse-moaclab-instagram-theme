@@ -5,6 +5,7 @@ import { service } from "@ember/service";
 import { modifier } from "ember-modifier";
 import DiscourseURL from "discourse/lib/url";
 import { i18n } from "discourse-i18n";
+import { isAuthEmbed, postToApp } from "../lib/ig-desktop-app";
 import { pageBeforeAuth } from "../lib/ig-last-page";
 
 // Top of the Instagram-style log-in / sign-up card: the site logo (full
@@ -61,8 +62,13 @@ export default class IgAuthHead extends Component {
     return () => document.removeEventListener("keydown", onKey);
   });
 
-  // back to the page you came from on this site, else home
+  // back to the page you came from on this site, else home; in the desktop
+  // client's log-in dialog, close the dialog
   leave() {
+    if (isAuthEmbed()) {
+      postToApp("close");
+      return;
+    }
     DiscourseURL.routeTo(pageBeforeAuth());
   }
 

@@ -277,7 +277,7 @@ RSpec.describe "Instagram theme", unless: MEASUREMENT_RUN do
 
   describe "desktop client mode" do
     # what the Moaclab desktop client injects before the page's own scripts
-    def open_in_desktop_client(path, platform: "windows")
+    def open_in_desktop_client(path, platform: "windows", update: nil)
       script = <<~JS
           // init scripts can run before <html> exists
           new MutationObserver((_, observer) => {
@@ -290,6 +290,8 @@ RSpec.describe "Instagram theme", unless: MEASUREMENT_RUN do
             platform: "#{platform}", version: "0.0.0",
             command() {}, minimize() {}, toggleMaximize() {}, toggleFullscreen() {}, close() {},
             notify() {}, setBadge() {}, openExternal() {},
+            update: #{update ? "\"#{update}\"" : "null"},
+            installUpdate() { window.__moaclabInstalled = true; return Promise.resolve(); },
           };
         JS
       page.driver.with_playwright_page { |pw| pw.add_init_script(script: script) }
@@ -315,11 +317,14 @@ RSpec.describe "Instagram theme", unless: MEASUREMENT_RUN do
       expect(page).to have_no_css(".ig-right")
     end
 
-    it "puts sidebar toggle, back / forward and New at the sidebar's top, an account row at its bottom" do
+    it "puts sidebar toggle, back / forward at the sidebar's top, its own nav and an account row" do
       open_in_desktop_client("/latest", platform: "macos")
 
       expect(page).to have_css(".ig-app-sidehead .ig-app-sidehead__bar .ig-app-btn", count: 3)
-      expect(page).to have_css("#ig-rail .ig-app-actions .ig-app-action", count: 2)
+      expect(page).to have_css("#ig-rail .ig-rail-nav > .ig-rail-link", count: 4)
+      expect(page).to have_css("#ig-rail .ig-rail-nav .ig-app-action", count: 2)
+      expect(page).to have_no_css("#ig-rail .ig-rail-nav [data-key='explore']")
+      expect(page).to have_no_css("#ig-rail .ig-rail-nav [data-key='activity']")
       expect(page).to have_no_css(".ig-app-toolbar .ig-app-btn--back")
       expect(page).to have_no_css(".ig-app-toolbar .ig-app-create", visible: :visible)
       expect(page).to have_css("#ig-rail .ig-rail-foot .ig-app-account", visible: :visible)
@@ -332,6 +337,38 @@ RSpec.describe "Instagram theme", unless: MEASUREMENT_RUN do
       expect(page).to have_no_css(".sidebar-wrapper", visible: :visible)
       expect(page).to have_css(".ig-app-toolbar .ig-app-create", visible: :visible)
       expect(page).to have_css(".ig-app-toolbar .ig-app-btn--search", visible: :visible)
+    end
+
+    it "opens topics in tabs and brings the main tab back for list pages" do
+      open_in_desktop_client("/latest", platform: "macos")
+
+      expect(page).to have_css(".ig-app-tabs .ig-app-tab", count: 1)
+      visit_topic = topics.first
+      find(
+        ".topic-list-item a[href*='/t/#{visit_topic.slug}/#{visit_topic.id}']",
+        match: :first,
+      ).click
+
+      expect(page).to have_current_path(%r{/t/#{visit_topic.slug}/#{visit_topic.id}})
+      expect(page).to have_css(".ig-app-tabs .ig-app-tab", count: 2)
+      expect(page).to have_css(".ig-app-tab.is-active .ig-app-tab__close")
+
+      find("#ig-rail .ig-rail-link[data-key='home']").click
+
+      expect(page).to have_css(".ig-app-tab:first-child.is-active")
+      expect(page).to have_css(".ig-app-tabs .ig-app-tab", count: 2)
+    end
+
+    it "shows Update when the client found a new version, and notifications" do
+      open_in_desktop_client("/latest", platform: "macos", update: "9.9.9")
+
+      expect(page).to have_css(".ig-app-toolbar .ig-app-btn--bell")
+      find(".ig-app-update", text: "9.9.9").click
+
+      expect(page.evaluate_script("window.__moaclabInstalled")).to eq(true)
+
+      find(".ig-app-btn--bell").click
+      expect(page).to have_css(".ig-app-usermenu .user-menu")
     end
 
     it "searches from the sidebar's search dialog" do

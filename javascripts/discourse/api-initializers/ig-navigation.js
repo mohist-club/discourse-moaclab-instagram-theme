@@ -332,19 +332,22 @@ function ensureRail(api, siteSettings) {
     },
   ];
 
-  for (const it of items) {
-    nav.append(railLink(it));
-  }
-  // the desktop client's sidebar starts with New and Search (a dialog)
-  if (isDesktopAppActive()) {
-    rail.append(desktopAppActions(api));
+  const desktop = isDesktopAppActive();
+  if (desktop) {
+    // the desktop client's sidebar: 新话题, 首页, 搜索 (a dialog), 消息, then
+    // the 板块 links (desktop_app_sidebar_links); notifications are in the
+    // tab bar, the profile in the account row
+    desktopAppNav(api, items).forEach((el) => nav.append(el));
+  } else {
+    for (const it of items) {
+      nav.append(railLink(it));
+    }
   }
   rail.append(nav);
 
-  // the desktop client's sidebar also lists the boards and the tools
   const site = api.container.lookup("service:site");
-  if (isDesktopAppActive()) {
-    rail.append(desktopAppSections(site));
+  if (desktop) {
+    rail.append(desktopAppBoards());
   }
 
   // bottom group, like Instagram's "More" + "Also from Meta":
@@ -355,7 +358,7 @@ function ensureRail(api, siteSettings) {
   appCategories(site);
   const foot = document.createElement("div");
   foot.className = "ig-rail-foot";
-  if (isDesktopAppActive()) {
+  if (desktop) {
     foot.append(desktopAppAccount(user, api));
   } else {
     foot.append(
@@ -394,10 +397,9 @@ function railLink(it) {
 }
 
 // ---- desktop client sidebar (design A) ----
-function desktopAppActions(api) {
-  const wrap = document.createElement("div");
-  wrap.className = "ig-app-actions";
-  const row = (key, icon, label, onClick) => {
+function desktopAppNav(api, items) {
+  const byKey = Object.fromEntries(items.map((it) => [it.key, it]));
+  const button = (key, icon, label, onClick) => {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "ig-rail-link ig-app-action";
@@ -407,54 +409,57 @@ function desktopAppActions(api) {
     btn.addEventListener("click", onClick);
     return btn;
   };
-  wrap.append(
-    row("app-new", "app-new", t("desktop_app.new"), () => {
+  return [
+    button("app-new", "app-new", t("desktop_app.new"), () => {
       if (!api.getCurrentUser()) {
         DiscourseURL.routeTo("/login");
         return;
       }
       api.container.lookup("service:composer")?.openNewTopic({});
     }),
-    row("app-search", "search", t("desktop_app.search"), () => {
+    railLink(byKey.home),
+    button("app-search", "search", t("desktop_app.search"), () => {
       if (!document.querySelector(".ig-search-modal")) {
         api.container.lookup("service:modal")?.show(IgSearchModal);
       }
-    })
-  );
-  return wrap;
+    }),
+    railLink(byKey.messages),
+  ];
 }
 
-// 板块 and 工具 under the nav
-const DESKTOP_APP_BOARDS = 8;
+// "名称=链接" entries; "studios" is the studios page
+function desktopAppBoardLinks() {
+  return String(settings.desktop_app_sidebar_links || "")
+    .split("|")
+    .map((entry) => {
+      const i = entry.indexOf("=");
+      const label = (i > 0 ? entry.slice(0, i) : "").trim();
+      let href = (i > 0 ? entry.slice(i + 1) : entry).trim();
+      let studios = false;
+      if (href === "studios") {
+        href = studiosPath();
+        studios = true;
+      }
+      return href && label ? { href, label, studios } : null;
+    })
+    .filter(Boolean);
+}
 
-function desktopAppSections(site) {
+function desktopAppBoards() {
   const wrap = document.createElement("div");
   wrap.className = "ig-app-sections";
-
-  const uncategorized = site?.uncategorized_category_id;
-  const boards = (site?.categories || [])
-    .filter((c) => !c.parent_category_id && c.id !== uncategorized)
-    .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
-    .slice(0, DESKTOP_APP_BOARDS)
-    .map((c) => {
-      const href = c.url || categoryUrl(c, null);
-      return {
-        href,
-        label: (c.name || "").trim(),
-        nativeIcon: categoryIcon(c, href),
-      };
-    })
-    .filter((it) => it.label);
-  if (boards.length) {
-    boards.push({ href: "/categories", label: t("desktop_app.all_boards") });
-    wrap.append(desktopAppSection(t("desktop_app.boards"), boards));
-  }
-
-  const tools = toolLinks();
-  if (tools.links.length) {
-    wrap.append(
-      desktopAppSection(tools.name || t("desktop_app.tools"), tools.links)
-    );
+  const links = desktopAppBoardLinks().map((it) => ({
+    ...it,
+    nativeIcon: it.studios
+      ? null
+      : document.querySelector(
+          `.sidebar-wrapper a.sidebar-section-link[href="${CSS.escape(
+            it.href
+          )}"] .sidebar-section-link-prefix`
+        ),
+  }));
+  if (links.length) {
+    wrap.append(desktopAppSection(t("desktop_app.boards"), links));
   }
   return wrap;
 }
@@ -471,7 +476,9 @@ function desktopAppSection(title, items) {
     a.className = "ig-rail-link ig-rail-link--sub";
     a.href = it.href;
     const ico = document.createElement("span");
-    ico.className = "ig-more-native-ico";
+    ico.className = it.studios
+      ? "ig-rail-ico ig-rail-ico--studios"
+      : "ig-more-native-ico";
     ico.setAttribute("aria-hidden", "true");
     if (it.nativeIcon) {
       ico.append(it.nativeIcon.cloneNode(true));
