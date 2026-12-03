@@ -206,6 +206,47 @@ en:
       label: "Stories"
       previous: "Previous"
       next: "Next"
+    download:
+      title: "Desktop app"
+      heading: "Moaclab for desktop"
+      lead: "moaclab in its own window on Mac and Windows: tabs, system notifications, keyboard shortcuts, and one-click updates."
+      get_mac: "Download for macOS"
+      get_win: "Download for Windows"
+      mac_note: "Apple silicon and Intel"
+      win_note: "Windows 10 / 11 · 64-bit"
+      version: "Latest version %{version}"
+      latest: "Latest version"
+      all_versions: "All versions and release notes"
+      in_client: "You're using the Moaclab app %{version}. When a new version is out, an Update button appears at the right of the tab bar."
+      mobile: "The app is for macOS and Windows; on your phone, just use the browser."
+      features:
+        tabs:
+          title: "Tabs"
+          body: "Topics open in new tabs while lists stay in the main tab. ⌘1–9 to switch, ⌘W to close."
+        sidebar:
+          title: "App sidebar"
+          body: "New topic, messages, boards and tools always on the left; ⌘\\ hides it."
+        notify:
+          title: "System notifications"
+          body: "Replies, messages and mentions as system notifications, with an unread badge in the Dock and taskbar."
+        keys:
+          title: "Keyboard shortcuts"
+          body: "⌘K search, ⌘N new topic, ⌘[ ⌘] back and forward; Ctrl on Windows."
+        update:
+          title: "Automatic updates"
+          body: "Checks for a new version at launch; the Update button in the tab bar installs it and restarts."
+        light:
+          title: "Lightweight"
+          body: "Uses the system's own web engine: a download of a few MB, signed in just like the website."
+      install:
+        title: "Installing"
+        mac_1: "Open the .dmg and drag Moaclab into Applications."
+        mac_2: "If macOS says it can't verify the developer the first time, choose Open Anyway in System Settings → Privacy & Security, or right-click Moaclab in Applications and choose Open."
+        mac_3: "New versions show up at the right of the tab bar; one click updates."
+        win_1: "Run the installer and follow the steps (no administrator rights needed)."
+        win_2: "If you see \"Windows protected your PC\", click More info, then Run anyway."
+        win_3: "Open it from the Start menu; it will offer updates on its own."
+        requirements: "Requires macOS 11 or later, or Windows 10 / 11 (64-bit; the first install sets up the system's web component automatically)."
     right:
       profile: "Profile"
       suggested: "Suggested for you"
@@ -217,6 +258,7 @@ en:
       recently_posted: "Posted recently"
       about: "About"
       faq: "Help"
+      download: "Desktop app"
       badges: "Badges"
       users: "Users"
       categories: "All categories"

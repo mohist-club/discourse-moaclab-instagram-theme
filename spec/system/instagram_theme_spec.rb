@@ -273,6 +273,17 @@ RSpec.describe "Instagram theme", unless: MEASUREMENT_RUN do
       expect(page).to have_no_css(".ig-right")
       expect(page).to have_no_css("body.ig-rightcol")
     end
+
+    it "links to the desktop client's download page" do
+      visit("/latest")
+
+      find(".ig-right__links a[href='/download']").click
+
+      expect(page).to have_current_path("/download")
+      expect(page).to have_css("body.ig-download-page .ig-download__hero")
+      expect(page).to have_css(".ig-download__actions .ig-download__btn", count: 2)
+      expect(page).to have_css(".ig-download__feature", count: 6)
+    end
   end
 
   describe "desktop client mode" do

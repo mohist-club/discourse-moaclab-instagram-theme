@@ -204,6 +204,47 @@ zh_CN:
       label: "快拍"
       previous: "上一组"
       next: "下一组"
+    download:
+      title: "下载客户端"
+      heading: "Moaclab 桌面客户端"
+      lead: "在 Mac 和 Windows 上用独立的窗口逛 moaclab：多标签浏览、系统通知、快捷键，有新版本时一键更新。"
+      get_mac: "下载 macOS 版"
+      get_win: "下载 Windows 版"
+      mac_note: "Apple 芯片和 Intel 通用"
+      win_note: "Windows 10 / 11 · 64 位"
+      version: "最新版本 %{version}"
+      latest: "最新版本"
+      all_versions: "所有版本和更新记录"
+      in_client: "你正在使用 Moaclab 客户端 %{version}，有新版本时标签栏右侧会出现更新按钮。"
+      mobile: "客户端目前只有 macOS 和 Windows 版，手机上直接用浏览器访问即可。"
+      features:
+        tabs:
+          title: "多标签浏览"
+          body: "帖子在新标签里打开，列表页留在主标签。⌘1–9 切换，⌘W 关闭。"
+        sidebar:
+          title: "客户端侧栏"
+          body: "新话题、消息、板块和工具常驻左侧，⌘\\ 一键收起。"
+        notify:
+          title: "系统通知"
+          body: "回复、私信和提及用系统通知提醒，程序坞和任务栏显示未读数。"
+        keys:
+          title: "快捷键"
+          body: "⌘K 搜索、⌘N 发帖、⌘[ ⌘] 后退前进，Windows 上用 Ctrl。"
+        update:
+          title: "自动更新"
+          body: "启动时检查新版本，点一下标签栏的更新按钮就会安装并重启。"
+        light:
+          title: "轻巧"
+          body: "使用系统自带的网页引擎，安装包只有几 MB，登录状态和网站同步。"
+      install:
+        title: "安装说明"
+        mac_1: "打开下载的 .dmg，把 Moaclab 拖进“应用程序”。"
+        mac_2: "第一次打开如果提示“无法验证开发者”，到“系统设置 → 隐私与安全性”点“仍要打开”，或者在“应用程序”里右键 Moaclab 选“打开”。"
+        mac_3: "之后有新版本会在标签栏右侧提示，点一下就能更新。"
+        win_1: "运行下载的安装程序，按提示完成安装（不需要管理员权限）。"
+        win_2: "如果出现“Windows 已保护你的电脑”，点“更多信息”，再点“仍要运行”。"
+        win_3: "安装完成后可从开始菜单打开，之后会自动提示更新。"
+        requirements: "系统要求：macOS 11 或更新版本；Windows 10 / 11（64 位，首次安装会自动安装系统的网页组件）。"
     right:
       profile: "主页"
       suggested: "为你推荐"
@@ -215,6 +256,7 @@ zh_CN:
       recently_posted: "最近发帖"
       about: "关于"
       faq: "帮助"
+      download: "下载客户端"
       badges: "徽章"
       users: "用户"
       categories: "所有类别"
