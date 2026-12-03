@@ -412,6 +412,7 @@ RSpec.describe "Instagram theme", unless: MEASUREMENT_RUN do
         expect(page).to have_css("body.ig-auth-embed")
         expect(page).to have_css("#login-account-name")
         expect(page).to have_no_css(".d-header", visible: :visible)
+        expect(page).to have_no_css(".ig-bottom-nav", visible: :visible)
       end
 
       find(".ig-auth-dialog__close").click
