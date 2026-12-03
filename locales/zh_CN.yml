@@ -157,6 +157,8 @@ zh_CN:
       about_empty: "暂无介绍。"
     auth:
       close: "关闭"
+      login_title: "登录"
+      signup_title: "注册"
     rail:
       home: "首页"
       explore: "探索"

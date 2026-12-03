@@ -157,6 +157,8 @@ en:
       about_empty: "No description yet."
     auth:
       close: "Close"
+      login_title: "Log in"
+      signup_title: "Sign up"
     rail:
       home: "Home"
       explore: "Explore"
