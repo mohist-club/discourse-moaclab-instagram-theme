@@ -317,15 +317,16 @@ RSpec.describe "Instagram theme", unless: MEASUREMENT_RUN do
       expect(page).to have_no_css(".ig-right")
     end
 
-    it "puts sidebar toggle, back / forward at the sidebar's top, its own nav and an account row" do
+    it "puts the sidebar toggle at the sidebar's top, its own nav and an account row" do
       open_in_desktop_client("/latest", platform: "macos")
 
-      expect(page).to have_css(".ig-app-sidehead .ig-app-sidehead__bar .ig-app-btn", count: 3)
+      expect(page).to have_css(".ig-app-sidehead .ig-app-sidehead__bar .ig-app-btn", count: 1)
+      expect(page).to have_css(".ig-app-toolbar .ig-app-toolbar__nav .ig-app-btn--back")
+      expect(page).to have_css(".ig-app-toolbar .ig-app-toolbar__nav .ig-app-btn--forward")
       expect(page).to have_css("#ig-rail .ig-rail-nav > .ig-rail-link", count: 4)
       expect(page).to have_css("#ig-rail .ig-rail-nav .ig-app-action", count: 2)
       expect(page).to have_no_css("#ig-rail .ig-rail-nav [data-key='explore']")
       expect(page).to have_no_css("#ig-rail .ig-rail-nav [data-key='activity']")
-      expect(page).to have_no_css(".ig-app-toolbar .ig-app-btn--back")
       expect(page).to have_no_css(".ig-app-toolbar .ig-app-create", visible: :visible)
       expect(page).to have_css("#ig-rail .ig-rail-foot .ig-app-account", visible: :visible)
       expect(page).to have_no_css("#ig-rail .ig-rail-menu-btn[data-key='more']")
@@ -351,12 +352,27 @@ RSpec.describe "Instagram theme", unless: MEASUREMENT_RUN do
 
       expect(page).to have_current_path(%r{/t/#{visit_topic.slug}/#{visit_topic.id}})
       expect(page).to have_css(".ig-app-tabs .ig-app-tab", count: 2)
-      expect(page).to have_css(".ig-app-tab.is-active .ig-app-tab__close")
+      expect(page).to have_css(".ig-app-tab.is-active .ig-app-tab__close", visible: :all)
 
       find("#ig-rail .ig-rail-link[data-key='home']").click
 
       expect(page).to have_css(".ig-app-tab:first-child.is-active")
       expect(page).to have_css(".ig-app-tabs .ig-app-tab", count: 2)
+
+      # the client's shortcuts arrive as commands: ⌘2 (second tab), ⌘W
+      send_client_command = ->(name) { page.execute_script(<<~JS) }
+          window.dispatchEvent(new CustomEvent("moaclab-desktop:command", {
+            detail: { command: #{name.to_json} }, cancelable: true,
+          }));
+        JS
+
+      send_client_command.call("select-tab-2")
+      expect(page).to have_css(".ig-app-tab:nth-child(2).is-active")
+      expect(page).to have_current_path(%r{/t/#{visit_topic.slug}/#{visit_topic.id}})
+
+      send_client_command.call("close-tab")
+      expect(page).to have_css(".ig-app-tabs .ig-app-tab", count: 1)
+      expect(page).to have_css(".ig-app-tab:first-child.is-active")
     end
 
     it "shows Update when the client found a new version, and notifications" do
@@ -381,6 +397,25 @@ RSpec.describe "Instagram theme", unless: MEASUREMENT_RUN do
       find(".ig-search-modal .ig-search__input").send_keys(:enter)
 
       expect(page).to have_current_path(%r{/search\?q=keyboard})
+    end
+
+    it "opens log-in as a dialog over the page" do
+      Capybara.reset_session!
+      open_in_desktop_client("/latest", platform: "macos")
+
+      find("#ig-rail .ig-rail-link[data-key='login']").click
+
+      expect(page).to have_css(".ig-auth-dialog iframe.ig-auth-dialog__frame")
+      expect(page).to have_current_path("/latest")
+      expect(page).to have_css(".ig-auth-dialog.is-ready")
+      within_frame(find(".ig-auth-dialog__frame")) do
+        expect(page).to have_css("body.ig-auth-embed")
+        expect(page).to have_css("#login-account-name")
+        expect(page).to have_no_css(".d-header", visible: :visible)
+      end
+
+      find(".ig-auth-dialog__close").click
+      expect(page).to have_no_css(".ig-auth-dialog")
     end
 
     it "is skipped when desktop_app_mode is off" do

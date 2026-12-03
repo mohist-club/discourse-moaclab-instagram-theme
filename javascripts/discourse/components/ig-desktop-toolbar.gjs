@@ -73,9 +73,10 @@ function newTab(url, title = "") {
 }
 
 // The desktop client's chrome (design A).
-// Sidebar head (over the sidebar's top, right-aligned; the macOS traffic
-// lights sit at its left): show / hide the sidebar, back, forward.
-// Tab bar (in place of the header): the first tab is the main tab, which
+// Sidebar head (beside the macOS traffic lights): show / hide the sidebar.
+// Tab bar (in place of the header): back and forward, then the tabs. Close
+// buttons show on hover; the client's shortcuts (⌘W, ⌃Tab, ⌘1–9, ⌘⇧[ ])
+// arrive as commands. The first tab is the main tab, which
 // follows every list page; each topic opens in its own tab (or brings its
 // open tab forward). Tabs survive restarts (localStorage). On the right:
 // Update (when the client found a new version), notifications (Discourse's
@@ -194,6 +195,7 @@ export default class IgDesktopToolbar extends Component {
       label:
         tab.title || (index === 0 ? this.t("home_tab") : this.t("new_tab")),
       active: tab.id === this.activeId,
+      home: index === 0,
       closable: !one && index > 0,
     }));
   }
@@ -407,7 +409,36 @@ export default class IgDesktopToolbar extends Component {
     } else if (command === "notifications" && this.currentUser) {
       event.preventDefault();
       this.toggleUserMenu(true);
+    } else if (command === "close-tab") {
+      // the only tab left: let the client close the window
+      if (this.tabs.length > 1) {
+        event.preventDefault();
+        const index = this.tabs.findIndex((t) => t.id === this.activeId);
+        if (index > 0) {
+          this.closeTab(this.tabs[index]);
+        }
+      }
+    } else if (command === "next-tab" || command === "prev-tab") {
+      event.preventDefault();
+      this.cycleTab(command === "next-tab" ? 1 : -1);
+    } else if (/^select-tab-[1-9]$/.test(command || "")) {
+      event.preventDefault();
+      const n = Number(command.slice(-1));
+      // ⌘9: the last tab, as in browsers
+      const tab = n === 9 ? this.tabs.at(-1) : this.tabs[n - 1];
+      if (tab) {
+        this.selectTab(tab);
+      }
     }
+  }
+
+  cycleTab(step) {
+    const count = this.tabs.length;
+    if (count < 2) {
+      return;
+    }
+    const index = this.tabs.findIndex((t) => t.id === this.activeId);
+    this.selectTab(this.tabs[(index + step + count) % count]);
   }
 
   @action
@@ -453,6 +484,10 @@ export default class IgDesktopToolbar extends Component {
             aria-pressed={{if this.collapsed "false" "true"}}
             {{on "click" this.toggleSidebar}}
           ></button>
+        </div>
+      </div>
+      <header class="ig-app-toolbar" data-tauri-drag-region="deep">
+        <div class="ig-app-toolbar__nav">
           <button
             type="button"
             class="ig-app-btn ig-app-btn--back"
@@ -470,8 +505,6 @@ export default class IgDesktopToolbar extends Component {
             {{on "click" this.forward}}
           ></button>
         </div>
-      </div>
-      <header class="ig-app-toolbar" data-tauri-drag-region="deep">
         <div class="ig-app-tabs" data-tauri-drag-region="deep">
           {{#each this.tabItems key="id" as |tab|}}
             <div class="ig-app-tab {{if tab.active 'is-active'}}">
@@ -483,6 +516,10 @@ export default class IgDesktopToolbar extends Component {
                 {{on "click" (fn this.selectTab tab)}}
                 {{on "auxclick" (fn this.closeTab tab)}}
               >
+                <span
+                  class="ig-app-tab__ico {{if tab.home 'is-home'}}"
+                  aria-hidden="true"
+                ></span>
                 <span class="ig-app-tab__title">{{tab.label}}</span>
               </button>
               {{#if tab.closable}}

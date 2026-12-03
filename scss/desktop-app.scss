@@ -6,15 +6,15 @@
 // get it.
 //  - the rail is always expanded as a 232px sidebar, with the
 //    boards (板块) and tools under the nav
-//  - the sidebar's head: show / hide sidebar, back, forward
-//    (beside the macOS traffic lights); then New and Search
-//    (a dialog) above the nav; it ends in an account row
+//  - the sidebar's head: show / hide sidebar (beside the macOS
+//    traffic lights); then New and Search (a dialog) above the
+//    nav; it ends in an account row
 //    instead of More / 社区与工具
 //  - one row metric everywhere: 36px rows 2px apart, 20px
 //    icons at x 20, labels at x 52, 14px text
-//  - the header gives way to a fixed toolbar: title, reload
-//    (+ window buttons on Windows, where the client has no
-//    system title bar)
+//  - the header gives way to a fixed tab bar: back / forward,
+//    tabs, then update, notifications, reload (+ window buttons
+//    on Windows, where the client has no system title bar)
 // =========================================================
 
 $ig-app-sidebar: 232px;
@@ -295,9 +295,9 @@ html.moaclab-desktop:has(> body.ig-desktop-app) {
     user-select: none;
   }
 
-  // top left: show / hide sidebar, back, forward. Over the client sidebar's
-  // top, right-aligned, when it is shown; otherwise (sidebar hidden, admin
-  // pages) over the tab bar's left end.
+  // top left, beside the traffic lights: show / hide sidebar. Over the
+  // client sidebar's top when it is shown; otherwise (sidebar hidden, admin
+  // pages) over the tab bar's left end. It stays put either way.
   body.ig-desktop-app .ig-app-sidehead {
     position: fixed;
     top: 0;
@@ -314,7 +314,6 @@ html.moaclab-desktop:has(> body.ig-desktop-app) {
     gap: 2px;
     align-items: center;
     height: $ig-app-toolbar;
-    justify-content: flex-end; // right-aligned in the sidebar
     padding: 0 10px 0 15px;
   }
 
@@ -322,13 +321,13 @@ html.moaclab-desktop:has(> body.ig-desktop-app) {
     padding-left: $ig-app-traffic-lights-w;
   }
 
-  // the toolbar leaves room for the head's three buttons
+  // the toolbar leaves room for the head's button
   body.ig-desktop-app .ig-app-toolbar {
-    padding-left: 10px + 3 * 32px + 12px;
+    padding-left: 15px + 30px + 8px;
   }
 
   body.ig-desktop-app--macos .ig-app-toolbar {
-    padding-left: $ig-app-traffic-lights-w + 3 * 32px + 12px;
+    padding-left: $ig-app-traffic-lights-w + 30px + 8px;
   }
 
   // the client sidebar shown
@@ -419,7 +418,15 @@ html.moaclab-desktop:has(> body.ig-desktop-app) {
   }
 }
 
-// ---- tabs ----
+// ---- back / forward, then the tabs ----
+.ig-app-toolbar__nav {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 2px;
+  align-items: center;
+  margin-right: 4px;
+}
+
 .ig-app-tabs {
   display: flex;
   flex: 1 1 auto;
@@ -439,7 +446,7 @@ html.moaclab-desktop:has(> body.ig-desktop-app) {
   align-items: center;
   min-width: 72px;
   height: 32px;
-  padding: 0 6px 0 0;
+  padding: 0 5px 0 0;
   border: 1px solid transparent;
   border-radius: 8px;
   color: var(--ig-muted);
@@ -464,8 +471,9 @@ html.moaclab-desktop:has(> body.ig-desktop-app) {
   flex: 1;
   align-items: center;
   align-self: stretch;
+  gap: 8px;
   min-width: 0;
-  padding: 0 0 0 12px;
+  padding: 0 0 0 10px;
   border: 0;
   background: transparent;
   color: inherit;
@@ -480,6 +488,19 @@ html.moaclab-desktop:has(> body.ig-desktop-app) {
   }
 }
 
+.ig-app-tab__ico {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  background: currentcolor;
+  mask: url($ig-comment) center / 16px 16px no-repeat;
+  opacity: 0.8;
+
+  &.is-home {
+    mask-image: url($ig-home);
+  }
+}
+
 .ig-app-tab__title {
   flex: 1;
   min-width: 0;
@@ -488,29 +509,37 @@ html.moaclab-desktop:has(> body.ig-desktop-app) {
   text-overflow: ellipsis;
 }
 
+// only while the pointer is over the tab (or the button has focus)
 .ig-app-tab__close {
   @include ig-app-glyph($ig-app-close, 8px);
   display: flex;
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: 5px;
   background: transparent;
   color: var(--ig-muted);
   opacity: 0;
+  cursor: default;
 
   .ig-app-tab:hover &,
-  .ig-app-tab.is-active & {
+  &:focus-visible {
     opacity: 1;
   }
 
   &:hover {
-    background: var(--ig-hover);
+    background: rgb(0 0 0 / 8%);
     color: var(--ig-ink);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    &:hover {
+      background: rgb(255 255 255 / 12%);
+    }
   }
 }
 
@@ -590,53 +619,142 @@ html.moaclab-desktop:has(> body.ig-desktop-app) {
   }
 }
 
-// ---- log-in / sign-up dialog (api-initializers/ig-desktop-app.js) ----
-.ig-auth-frame {
-  position: fixed;
-  inset: 0;
-  z-index: 1200;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  background: transparent;
+// ---- log-in / sign-up dialog (components/ig-auth-dialog.gjs) ----
+// the search dialog's backdrop and card; the form inside is a frame that
+// reports its height
+.ig-auth-dialog {
+  .d-modal__container {
+    position: relative;
+    width: 420px;
+    max-width: calc(100vw - 32px);
+    max-height: calc(100dvh - 48px);
+    border-radius: 16px;
+    background: var(--ig-modal);
+    overflow: hidden;
+  }
+
+  .d-modal__header {
+    display: none;
+  }
+
+  .d-modal__body {
+    display: flex;
+    padding: 0;
+    overflow: auto;
+  }
 }
 
-// the page inside the frame: only its card, on a dimmed backdrop
+.ig-auth-dialog__frame {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: var(--ig-modal);
+  opacity: 0;
+  transition: opacity 0.15s ease-out;
+
+  .ig-auth-dialog.is-ready & {
+    opacity: 1;
+  }
+}
+
+.ig-auth-dialog__loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ig-auth-dialog__close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ig-muted);
+  cursor: pointer;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: currentcolor;
+    mask: url($ig-close) center / 14px 14px no-repeat;
+  }
+
+  &:hover {
+    background: var(--ig-hover);
+    color: var(--ig-ink);
+  }
+}
+
+// the page inside the frame: only its form, on the card's colour (an
+// opaque page: a transparent frame shows a white or black canvas when its
+// colour scheme differs from the app's)
 html.ig-auth-embed,
 body.ig-auth-embed {
-  background: transparent !important;
+  min-height: 0 !important;
+  overflow: hidden;
+  background: var(--ig-modal) !important;
 }
 
 body.ig-auth-embed {
   .d-header-wrap,
   .sidebar-wrapper,
-  .ig-dock {
+  .ig-dock,
+  .ig-right,
+  .ig-app-sidehead,
+  .ig-app-toolbar,
+  .ig-auth-head__close,
+  .ig-auth-head__esc,
+  .powered-by-discourse,
+  #ig-rail {
     display: none !important;
   }
 
   #main-outlet-wrapper {
-    display: block;
-    padding: 0;
+    display: block !important;
+    max-width: none;
+    margin: 0 !important;
+    padding: 0 !important;
   }
 
   #main-outlet {
-    padding: 0;
+    padding: 0 !important;
   }
 
+  &.ig-auth-modal .login-fullpage,
+  &.ig-auth-modal .signup-fullpage,
   .login-fullpage,
   .signup-fullpage {
-    background: rgb(0 0 0 / 45%);
-    animation: ig-auth-dim 0.2s ease-out;
+    min-height: 0;
+    padding: 0;
+    overflow: visible;
+    background: transparent;
 
     &::before {
       display: none;
     }
   }
-}
 
-@keyframes ig-auth-dim {
-  from {
-    background: rgb(0 0 0 / 0%);
+  &.ig-auth-modal .login-body,
+  &.ig-auth-modal .signup-body,
+  .login-body,
+  .signup-body {
+    max-width: none;
+    padding: 36px 36px 28px;
+    border-radius: 0;
+    box-shadow: none;
+    animation: none;
+
+    &::before {
+      display: none;
+    }
   }
 }
 
