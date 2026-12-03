@@ -58,6 +58,9 @@ en:
       boards: "Boards"
       all_boards: "All boards"
       tools: "Tools"
+      new: "New"
+      hide_sidebar: "Hide sidebar"
+      show_sidebar: "Show sidebar"
     profile:
       topics: "posts"
       replies: "replies"

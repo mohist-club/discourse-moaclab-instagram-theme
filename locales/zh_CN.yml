@@ -58,6 +58,9 @@ zh_CN:
       boards: "板块"
       all_boards: "全部板块"
       tools: "工具"
+      new: "新建"
+      hide_sidebar: "隐藏侧栏"
+      show_sidebar: "显示侧栏"
     profile:
       topics: "帖子"
       replies: "回复"
