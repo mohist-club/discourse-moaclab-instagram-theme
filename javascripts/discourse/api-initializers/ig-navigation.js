@@ -1,7 +1,9 @@
 import { ajax } from "discourse/lib/ajax";
 import { apiInitializer } from "discourse/lib/api";
+import DiscourseURL from "discourse/lib/url";
 import Category from "discourse/models/category";
 import { i18n } from "discourse-i18n";
+import IgSearchModal from "../components/ig-search-modal";
 import { isDesktopAppActive } from "../lib/ig-desktop-app";
 import { isStudiosPath, studiosPath } from "../lib/ig-studios";
 
@@ -333,6 +335,10 @@ function ensureRail(api, siteSettings) {
   for (const it of items) {
     nav.append(railLink(it));
   }
+  // the desktop client's sidebar starts with New and Search (a dialog)
+  if (isDesktopAppActive()) {
+    rail.append(desktopAppActions(api));
+  }
   rail.append(nav);
 
   // the desktop client's sidebar also lists the boards and the tools
@@ -387,7 +393,38 @@ function railLink(it) {
   return a;
 }
 
-// ---- desktop client sidebar (design A): 板块 and 工具 under the nav ----
+// ---- desktop client sidebar (design A) ----
+function desktopAppActions(api) {
+  const wrap = document.createElement("div");
+  wrap.className = "ig-app-actions";
+  const row = (key, icon, label, onClick) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "ig-rail-link ig-app-action";
+    btn.dataset.key = key;
+    btn.innerHTML = `<span class="ig-rail-ico ig-rail-ico--${icon}"></span><span class="ig-rail-label"></span>`;
+    btn.querySelector(".ig-rail-label").textContent = label;
+    btn.addEventListener("click", onClick);
+    return btn;
+  };
+  wrap.append(
+    row("app-new", "app-new", t("desktop_app.new"), () => {
+      if (!api.getCurrentUser()) {
+        DiscourseURL.routeTo("/login");
+        return;
+      }
+      api.container.lookup("service:composer")?.openNewTopic({});
+    }),
+    row("app-search", "search", t("desktop_app.search"), () => {
+      if (!document.querySelector(".ig-search-modal")) {
+        api.container.lookup("service:modal")?.show(IgSearchModal);
+      }
+    })
+  );
+  return wrap;
+}
+
+// 板块 and 工具 under the nav
 const DESKTOP_APP_BOARDS = 8;
 
 function desktopAppSections(site) {

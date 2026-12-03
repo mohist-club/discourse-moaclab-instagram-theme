@@ -5,8 +5,8 @@ import { action } from "@ember/object";
 import { service } from "@ember/service";
 import DiscourseURL from "discourse/lib/url";
 import { i18n } from "discourse-i18n";
-import { modifier } from "ember-modifier";
 import { desktopApp } from "../lib/ig-desktop-app";
+import IgSearchModal from "./ig-search-modal";
 
 // "(3) 帖子标题 - Moaclab" → "帖子标题"
 function pageTitleText() {
@@ -41,10 +41,11 @@ function writeCollapsed(value) {
 
 // The desktop client's chrome (design A).
 // Sidebar head (over the sidebar's top, beside the macOS traffic lights):
-// show / hide the sidebar, back, forward, and a New row under them.
-// Toolbar: the page title, search, reload (New post too while the sidebar
-// is hidden); on Windows also the window buttons, since the client draws
-// its own title bar there. The toolbar is the window's
+// show / hide the sidebar, back, forward. New and Search are the sidebar's
+// first rows (ig-navigation.js); Search opens a dialog (ig-search-modal).
+// Toolbar: the page title and reload (Search and New post too while the
+// sidebar is hidden); on Windows also the window buttons, since the client
+// draws its own title bar there. The toolbar is the window's
 // drag handle (data-tauri-drag-region="deep": anywhere but its controls),
 // and double-clicking it maximises, as a native title bar does.
 // Menu and keyboard commands from the client arrive as
@@ -54,14 +55,13 @@ export default class IgDesktopToolbar extends Component {
   @service router;
   @service composer;
   @service currentUser;
+  @service modal;
 
-  @tracked query = "";
   @tracked pageTitle = "";
   @tracked collapsed = false;
   @tracked canGoBack = true;
   @tracked canGoForward = true;
 
-  searchInput = null;
   titleObserver = null;
 
   constructor() {
@@ -98,10 +98,6 @@ export default class IgDesktopToolbar extends Component {
 
   get isWindows() {
     return this.app?.platform === "windows";
-  }
-
-  get searchShortcut() {
-    return this.app?.platform === "macos" ? "⌘K" : "Ctrl+K";
   }
 
   t(key) {
@@ -143,21 +139,12 @@ export default class IgDesktopToolbar extends Component {
     document.body.classList.toggle(COLLAPSED_CLASS, this.collapsed);
   }
 
-  registerSearchModifier = modifier((element) => {
-    this.searchInput = element;
-    return () => {
-      if (this.searchInput === element) {
-        this.searchInput = null;
-      }
-    };
-  });
-
   @action
   onCommand(event) {
     const command = event.detail?.command;
     if (command === "search") {
       event.preventDefault();
-      this.focusSearch();
+      this.openSearch();
     } else if (command === "new-topic") {
       event.preventDefault();
       this.createTopic();
@@ -176,14 +163,6 @@ export default class IgDesktopToolbar extends Component {
     }
   }
 
-  focusSearch() {
-    const input =
-      this.searchInput ||
-      document.querySelector(".ig-app-toolbar input[type='search']");
-    input?.focus();
-    input?.select();
-  }
-
   @action
   back() {
     window.history.back();
@@ -200,22 +179,9 @@ export default class IgDesktopToolbar extends Component {
   }
 
   @action
-  updateQuery(event) {
-    this.query = event.target.value;
-  }
-
-  @action
-  search(event) {
-    event.preventDefault();
-    const q = this.query.trim();
-    DiscourseURL.routeTo(q ? `/search?q=${encodeURIComponent(q)}` : "/search");
-    this.searchInput?.blur();
-  }
-
-  @action
-  searchKeydown(event) {
-    if (event.key === "Escape") {
-      event.target.blur();
+  openSearch() {
+    if (!document.querySelector(".ig-search-modal")) {
+      this.modal.show(IgSearchModal);
     }
   }
 
@@ -273,30 +239,9 @@ export default class IgDesktopToolbar extends Component {
             {{on "click" this.forward}}
           ></button>
         </div>
-        <button
-          type="button"
-          class="ig-app-new"
-          {{on "click" this.createTopic}}
-        >
-          <span class="ig-app-new__ico" aria-hidden="true"></span>
-          {{this.t "new"}}
-        </button>
       </div>
       <header class="ig-app-toolbar" data-tauri-drag-region="deep">
         <span class="ig-app-toolbar__title">{{this.pageTitle}}</span>
-        <form class="ig-app-search" role="search" {{on "submit" this.search}}>
-          <span class="ig-app-search__ico" aria-hidden="true"></span>
-          <input
-            type="search"
-            value={{this.query}}
-            placeholder={{this.t "search_placeholder"}}
-            aria-label={{this.t "search"}}
-            {{on "input" this.updateQuery}}
-            {{on "keydown" this.searchKeydown}}
-            {{this.registerSearchModifier}}
-          />
-          <kbd>{{this.searchShortcut}}</kbd>
-        </form>
         <div class="ig-app-toolbar__actions">
           <button
             type="button"
@@ -304,6 +249,13 @@ export default class IgDesktopToolbar extends Component {
             title={{this.t "reload"}}
             aria-label={{this.t "reload"}}
             {{on "click" this.reload}}
+          ></button>
+          <button
+            type="button"
+            class="ig-app-btn ig-app-btn--search"
+            title={{this.t "search"}}
+            aria-label={{this.t "search"}}
+            {{on "click" this.openSearch}}
           ></button>
           <button
             type="button"
