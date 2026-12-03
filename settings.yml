@@ -203,3 +203,9 @@ instagram_cad_viewer:
   description:
     en: "The /viewer model preview (from the CAD viewer component) in the theme's look: the page spans from the rail to the right edge, a profile-style header with Instagram buttons, the canvas and settings column as one card like the post pop-up, profile-style tabs, chip and ink controls, and floating pill toolbars. Every control works as before. Off: the component's own styling."
     zh_CN: "/viewer 模型预览页（由 CAD 查看器组件提供）使用主题样式：页面从左侧导航铺到右边缘，页头改为主页式标题和 Instagram 按钮，画布与设置栏合成一张卡片（类似帖子弹窗），设置栏用主页式标签、胶囊按钮和墨色开关，工具栏和视角按钮改为悬浮胶囊。所有功能不变。关闭则为组件自带样式。"
+
+desktop_app_mode:
+  default: true
+  description:
+    en: "Inside the Moaclab desktop client (macOS / Windows) only: the rail becomes the client's sidebar (always expanded, with boards and tools) and a toolbar with back / forward, search, reload and New post replaces the header; on Windows it also holds the window buttons. Browsers are never affected. Off: the client shows the site as a browser does."
+    zh_CN: "仅在 Moaclab 桌面客户端（macOS / Windows）里生效：左栏变成客户端侧栏（常展开，并列出板块和工具），顶部头部换成客户端工具栏（后退、前进、搜索、刷新、发帖；Windows 上还有窗口按钮）。浏览器访问不受影响。关闭则客户端里和浏览器显示一样。"

@@ -1,0 +1,418 @@
+// =========================================================
+// Moaclab desktop client (design A): the client's own sidebar
+// and toolbar. Only with body.ig-desktop-app, which
+// ig-desktop-app.js sets inside the client (mohist-club/mohist-club-
+// moaclab-desktop) when desktop_app_mode is on; browsers never
+// get it.
+//  - the rail is always expanded as a 232px sidebar, with the
+//    boards (板块) and tools under the nav
+//  - the header gives way to a fixed toolbar: back / forward,
+//    title, search, reload, New post (+ window buttons on
+//    Windows, where the client has no system title bar)
+//  - macOS: the traffic lights sit over the sidebar's top
+// =========================================================
+
+$ig-app-sidebar: 232px;
+$ig-app-toolbar: 52px;
+$ig-app-traffic-lights: 40px;
+
+// glyphs only the toolbar uses
+$ig-app-plus: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E";
+$ig-app-min: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23000' stroke-width='1'%3E%3Cpath d='M0 5h10'/%3E%3C/svg%3E";
+$ig-app-max: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23000' stroke-width='1'%3E%3Crect x='.5' y='.5' width='9' height='9'/%3E%3C/svg%3E";
+$ig-app-close: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23000' stroke-width='1'%3E%3Cpath d='M0 0l10 10M10 0 0 10'/%3E%3C/svg%3E";
+
+@mixin ig-app-glyph($url, $size: 18px) {
+  &::before {
+    content: "";
+    display: block;
+    width: $size;
+    height: $size;
+    background: currentcolor;
+    mask: url($url) center / $size $size no-repeat;
+  }
+}
+
+// sticky elements (topic timeline, list headers) start below the toolbar
+html.moaclab-desktop:has(> body.ig-desktop-app) {
+  --header-offset: #{$ig-app-toolbar} !important;
+}
+
+@media (width >= 768px) {
+  // ---- header → toolbar (every page, admin included) ----
+  body.ig-desktop-app {
+    .d-header-wrap {
+      display: none;
+    }
+
+    #main-outlet-wrapper {
+      padding-top: $ig-app-toolbar;
+    }
+  }
+
+  // ---- the rail as the client's sidebar ----
+  body.ig-desktop-app.ig-desktop-shell.has-sidebar-page:not(.admin-interface) {
+    --d-sidebar-width: #{$ig-app-sidebar};
+
+    .sidebar-wrapper,
+    .sidebar-wrapper:hover,
+    .sidebar-wrapper:has(:focus-visible) {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 210;
+      width: $ig-app-sidebar;
+      height: 100dvh;
+      overflow-y: auto;
+      border-right: 1px solid var(--ig-border);
+      background: var(--ig-app-sidebar);
+    }
+
+    .sidebar-wrapper .sidebar-sections,
+    .sidebar-wrapper:hover .sidebar-sections {
+      padding: 0 10px;
+    }
+
+    .ig-rail-label,
+    .ig-logo-word {
+      opacity: 1;
+    }
+
+    .ig-logo--full .ig-logo-glyph {
+      opacity: 0;
+    }
+
+    #ig-rail {
+      padding: 6px 0 10px;
+    }
+
+    .ig-logo {
+      margin: 0 0 6px;
+    }
+
+    .ig-rail-nav {
+      gap: 2px;
+      margin-block: 0;
+      padding-block: 4px 0;
+    }
+
+    .ig-rail-foot {
+      gap: 2px;
+      margin-top: auto;
+      padding-top: 10px;
+    }
+
+    .ig-rail-link {
+      gap: 12px;
+      height: 36px;
+      padding: 0 10px;
+      font-size: 14px;
+      line-height: 20px;
+
+      &:hover {
+        background: rgb(0 0 0 / 5%);
+      }
+
+      &.active {
+        background: rgb(0 0 0 / 7%);
+        font-weight: 600;
+      }
+    }
+
+    .ig-rail-ico {
+      flex-basis: 20px;
+      width: 20px;
+      height: 20px;
+
+      &::before {
+        mask-size: 20px 20px;
+      }
+
+      &--avatar img {
+        width: 20px;
+        height: 20px;
+      }
+    }
+
+    // search and New post live in the toolbar
+    .ig-rail-link[data-key="search"],
+    .ig-rail-link[data-key="create"] {
+      display: none;
+    }
+
+    // 板块 / 工具
+    .ig-app-section__title {
+      padding: 14px 10px 4px;
+      color: var(--ig-muted);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .ig-rail-link--sub {
+      height: 32px;
+
+      .ig-more-native-ico {
+        flex-basis: 20px;
+      }
+    }
+
+    // the right column needs the width the sidebar now takes
+    .ig-right {
+      display: none;
+    }
+  }
+
+  // dark mode: the hover and active pills lighten instead
+  @media (prefers-color-scheme: dark) {
+    body.ig-desktop-app.ig-desktop-shell:not(.admin-interface) {
+      .ig-rail-link:hover {
+        background: rgb(255 255 255 / 6%);
+      }
+
+      .ig-rail-link.active {
+        background: rgb(255 255 255 / 10%);
+      }
+    }
+  }
+
+  // macOS: room for the traffic lights above the logo
+  body.ig-desktop-app--macos.ig-desktop-shell:not(.admin-interface) #ig-rail {
+    padding-top: $ig-app-traffic-lights;
+  }
+}
+
+// ---- the toolbar ----
+.ig-app-dragstrip {
+  display: none;
+}
+
+.ig-app-toolbar {
+  display: none;
+}
+
+@media (width >= 768px) {
+  body.ig-desktop-app--macos .ig-app-dragstrip {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 211;
+    display: block;
+    width: $ig-app-sidebar;
+    height: $ig-app-traffic-lights;
+  }
+
+  body.ig-desktop-app .ig-app-toolbar {
+    position: fixed;
+    top: 0;
+    right: 0;
+    left: var(--d-sidebar-width, 0);
+    z-index: 205;
+    box-sizing: border-box;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    height: $ig-app-toolbar;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--ig-border);
+    background: var(--ig-card);
+    color: var(--ig-ink);
+    user-select: none;
+  }
+
+  // admin pages: Discourse's own sidebar, which has no fixed width var here
+  body.ig-desktop-app.admin-interface .ig-app-toolbar {
+    left: 0;
+  }
+
+  body.ig-desktop-app--macos.admin-interface .ig-app-toolbar {
+    padding-left: 88px; // the traffic lights
+  }
+
+  body.ig-desktop-app--windows .ig-app-toolbar {
+    padding-right: 0;
+  }
+}
+
+.ig-app-toolbar__nav {
+  display: flex;
+  gap: 2px;
+}
+
+.ig-app-btn {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ig-ink);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--ig-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ig-ink);
+    outline-offset: -2px;
+  }
+
+  &--back {
+    @include ig-app-glyph($ig-chevron);
+
+    &::before {
+      transform: scaleX(-1);
+    }
+  }
+
+  &--forward {
+    @include ig-app-glyph($ig-chevron);
+  }
+
+  &--reload {
+    @include ig-app-glyph($ig-refresh, 17px);
+  }
+}
+
+.ig-app-toolbar__title {
+  min-width: 0;
+  margin-left: 6px;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ig-app-search {
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 1 340px;
+  gap: 8px;
+  align-items: center;
+  min-width: 160px;
+  height: 32px;
+  margin: 0 0 0 auto;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--ig-pill);
+  color: var(--ig-muted);
+
+  &:focus-within {
+    box-shadow: 0 0 0 2px var(--ig-ink);
+  }
+
+  input[type="search"] {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    box-shadow: none;
+    color: var(--ig-ink);
+    font: inherit;
+    font-size: 13px;
+  }
+
+  kbd {
+    padding: 1px 5px;
+    border: 1px solid var(--ig-border-strong);
+    border-radius: 4px;
+    background: var(--ig-card);
+    color: var(--ig-muted);
+    font-family: inherit;
+    font-size: 11px;
+    box-shadow: none;
+  }
+}
+
+.ig-app-search__ico {
+  @include ig-app-glyph($ig-search, 16px);
+}
+
+.ig-app-toolbar__actions {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-left: auto;
+}
+
+.ig-app-create {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--ig-btn-primary);
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    filter: brightness(1.08);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ig-ink);
+    outline-offset: 2px;
+  }
+}
+
+.ig-app-create__ico {
+  @include ig-app-glyph($ig-app-plus, 16px);
+}
+
+// Windows caption buttons: 46px wide, the full toolbar height
+.ig-app-wincontrols {
+  display: flex;
+  align-self: stretch;
+  margin-left: 8px;
+}
+
+.ig-app-wc {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ig-ink);
+  cursor: default;
+
+  &:hover {
+    background: var(--ig-hover);
+  }
+
+  &--min {
+    @include ig-app-glyph($ig-app-min, 10px);
+  }
+
+  &--max {
+    @include ig-app-glyph($ig-app-max, 10px);
+  }
+
+  &--close {
+    @include ig-app-glyph($ig-app-close, 10px);
+
+    &:hover {
+      background: #c42b1c;
+      color: #fff;
+    }
+  }
+}

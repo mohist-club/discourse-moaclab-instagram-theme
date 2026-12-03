@@ -72,6 +72,9 @@ $ig-love: #ed4956; // like / heart red
   --ig-hover: #{dark-light-choose(#f3f3f3, rgb(255 255 255 / 10%))};
   --ig-pill-hover: #{dark-light-choose(#e4e4e4, #262626)};
 
+  // desktop client (scss/desktop-app.scss): the sidebar's macOS-style grey
+  --ig-app-sidebar: #{dark-light-choose(#f2f2f4, #121212)};
+
   // studios page: the panel a card sits on when hovered (sampled from
   // about.instagram.com/blog)
   --ig-hover-panel: #{dark-light-choose(#f7f6ee, #1a1a1a)};

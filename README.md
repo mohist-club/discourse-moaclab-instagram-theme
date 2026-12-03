@@ -30,6 +30,7 @@ https://github.com/mohist-club/discourse-moaclab-instagram-theme.git
 - **工作室页**：左栏「工作室」（代替「搜索」）打开键盘 / 键帽的子类别页，按 Instagram 博客版式排列：大标题、三个精选，其余为方形卡片（最新帖子图片、#帖子数 / #已关注 标签、更新时间），悬停卡片衬米白底板。/categories 保持 Discourse 原生。
 - **登录注册**：弹窗样式（Esc 关闭），手机上为 Instagram 移动端登录页；表单与登录方式仍是原生的。
 - **手机端（<768px）**：Instagram 顶栏 / 底部标签栏；帖子详情、个人主页、探索、消息列表、私信气泡（群聊显示用户名）、通知、搜索、设置、工作室和标签页按 Instagram 移动端排版。
+- **桌面客户端模式**：在 Moaclab 桌面客户端（[mohist-club-moaclab-desktop](https://github.com/mohist-club/mohist-club-moaclab-desktop)）里，左栏变成常展开的客户端侧栏（另列板块和工具），顶部换成客户端工具栏（后退、前进、搜索、刷新、发帖，Windows 上带窗口按钮）。浏览器访问不受影响。
 - **管理后台**：完全保持 Discourse 原生样式。
 
 ## 主题设置（后台 → 主题 → 本主题 → 设置）
@@ -66,6 +67,7 @@ https://github.com/mohist-club/discourse-moaclab-instagram-theme.git
 | `instagram_mobile_layout` | 开 | 手机端 Instagram 顶栏与各页面排版 |
 | `instagram_custom_services` | 开 | /custom-services 页使用主题样式 |
 | `instagram_cad_viewer` | 开 | /viewer 模型预览页使用主题样式 |
+| `desktop_app_mode` | 开 | 仅桌面客户端内：客户端侧栏和工具栏（浏览器不受影响） |
 
 ## 结构
 
@@ -105,6 +107,6 @@ pnpm lint
 
 性能、Web Vitals / SEO 和 Lighthouse 测量较慢，单独放在 `.github/workflows/theme-measurements.yml`：每周一自动跑一次，也可以在 GitHub 的 Actions 页选「Theme Measurements」→「Run workflow」随时运行。结果在系统测试日志的 `IGPERF`、`IGVITALS`、`IGCRAWL`、`IGLH` 行。
 
-当前版本：1.46.1（`about.json` 的 `theme_version`）。
+当前版本：1.47.0（`about.json` 的 `theme_version`）。
 
 最低 Discourse 版本随官方 CI 的 `.discourse-compatibility` 跟踪。

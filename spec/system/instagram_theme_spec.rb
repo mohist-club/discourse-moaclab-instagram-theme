@@ -274,4 +274,64 @@ RSpec.describe "Instagram theme", unless: MEASUREMENT_RUN do
       expect(page).to have_no_css("body.ig-rightcol")
     end
   end
+
+  describe "desktop client mode" do
+    # what the Moaclab desktop client injects before the page's own scripts
+    def open_in_desktop_client(path, platform: "windows")
+      script = <<~JS
+          // init scripts can run before <html> exists
+          new MutationObserver((_, observer) => {
+            if (document.documentElement) {
+              document.documentElement.classList.add("moaclab-desktop");
+              observer.disconnect();
+            }
+          }).observe(document, { childList: true });
+          window.moaclabDesktop = {
+            platform: "#{platform}", version: "0.0.0",
+            command() {}, minimize() {}, toggleMaximize() {}, toggleFullscreen() {}, close() {},
+            notify() {}, setBadge() {}, openExternal() {},
+          };
+        JS
+      page.driver.with_playwright_page { |pw| pw.add_init_script(script: script) }
+      visit(path)
+    end
+
+    it "is off in a browser" do
+      visit("/latest")
+
+      expect(page).to have_css("#ig-rail")
+      expect(page).to have_no_css("body.ig-desktop-app")
+      expect(page).to have_no_css(".ig-app-toolbar")
+    end
+
+    it "turns the rail into the client sidebar with a toolbar" do
+      open_in_desktop_client("/latest")
+
+      expect(page).to have_css("body.ig-desktop-app.ig-desktop-app--windows")
+      expect(page).to have_css(".ig-app-toolbar .ig-app-search input[type='search']")
+      expect(page).to have_css(".ig-app-toolbar .ig-app-wincontrols .ig-app-wc", count: 3)
+      expect(page).to have_css("#ig-rail .ig-app-sections .ig-rail-link--sub", minimum: 1)
+      expect(page).to have_no_css(".d-header", visible: :visible)
+      expect(page).to have_no_css(".ig-right")
+    end
+
+    it "searches from the toolbar" do
+      open_in_desktop_client("/latest", platform: "macos")
+
+      expect(page).to have_no_css(".ig-app-wincontrols")
+      find(".ig-app-search input[type='search']").fill_in(with: "keyboard\n")
+
+      expect(page).to have_current_path(%r{/search\?q=keyboard})
+    end
+
+    it "is skipped when desktop_app_mode is off" do
+      update_setting(:desktop_app_mode, false)
+
+      open_in_desktop_client("/latest")
+
+      expect(page).to have_css("#ig-rail")
+      expect(page).to have_no_css("body.ig-desktop-app")
+      expect(page).to have_no_css(".ig-app-toolbar")
+    end
+  end
 end
