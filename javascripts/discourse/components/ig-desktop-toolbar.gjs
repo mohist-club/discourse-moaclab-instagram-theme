@@ -50,6 +50,32 @@ function topicIdOf(url) {
   return m ? m[1] : null;
 }
 
+// Pages that open in a tab of their own: a topic, or the CAD viewer showing
+// one model (/viewer?id= / upload= / url=, or a local file with
+// mode=preview). The drawings list (/viewer) stays in the main tab.
+function tabKeyOf(url) {
+  const topic = topicIdOf(url);
+  if (topic) {
+    return `topic:${topic}`;
+  }
+  let parsed;
+  try {
+    parsed = new URL(url || "", window.location.origin);
+  } catch {
+    return null;
+  }
+  const params = parsed.searchParams;
+  if (parsed.pathname !== "/viewer" || params.get("embed") === "1") {
+    return null;
+  }
+  for (const key of ["id", "upload", "url"]) {
+    if (params.get(key)) {
+      return `viewer:${key}:${params.get(key)}`;
+    }
+  }
+  return params.get("mode") === "preview" ? "viewer:preview" : null;
+}
+
 function readTabs() {
   try {
     const data = JSON.parse(readStorage(TABS_KEY) || "null");
@@ -78,8 +104,8 @@ function newTab(url, title = "") {
 // Tab bar (in place of the header): back and forward, then the tabs. Close
 // buttons show on hover; the client's shortcuts (⌘W, ⌃Tab, ⌘1–9, ⌘⇧[ ])
 // arrive as commands. The first tab is the main tab, which
-// follows every list page; each topic opens in its own tab (or brings its
-// open tab forward). Tabs survive restarts (localStorage). On the right:
+// follows every list page; each topic, and each model in the CAD viewer,
+// opens in its own tab (or brings its open tab forward). Tabs survive restarts (localStorage). On the right:
 // Update (when the client found a new version), notifications (Discourse's
 // own user menu), reload, and Search / New post while the sidebar is
 // hidden; on Windows also the window buttons, since the client draws its
@@ -164,10 +190,8 @@ export default class IgDesktopToolbar extends Component {
     const stored = readTabs();
     let tabs = stored || [newTab("/")];
     tabs = tabs.map((tab) => (tab.id ? tab : newTab(tab.url, tab.title)));
-    const topic = topicIdOf(url);
-    let active = topic
-      ? tabs.find((tab) => topicIdOf(tab.url) === topic)
-      : null;
+    const topic = tabKeyOf(url);
+    let active = topic ? tabs.find((tab) => tabKeyOf(tab.url) === topic) : null;
     if (!active && topic) {
       active = newTab(url, this.pageTitle);
       tabs = [...tabs, active];
@@ -208,7 +232,7 @@ export default class IgDesktopToolbar extends Component {
     this.syncHistory();
     this.userMenuOpen = false;
     const url = this.currentUrl();
-    const topic = topicIdOf(url);
+    const topic = tabKeyOf(url);
     let tabs = [...this.tabs];
     let active;
 
@@ -218,7 +242,7 @@ export default class IgDesktopToolbar extends Component {
     }
     if (!active) {
       if (topic) {
-        active = tabs.find((tab) => topicIdOf(tab.url) === topic);
+        active = tabs.find((tab) => tabKeyOf(tab.url) === topic);
         if (!active) {
           active = newTab(url);
           const at = tabs.findIndex((tab) => tab.id === this.activeId);
