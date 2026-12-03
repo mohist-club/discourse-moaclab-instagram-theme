@@ -7,16 +7,18 @@
 //  - the rail is always expanded as a 232px sidebar, with the
 //    boards (板块) and tools under the nav
 //  - the sidebar's head: show / hide sidebar, back, forward
-//    (beside the macOS traffic lights) and a New row; it ends
-//    in an account row instead of More / 社区与工具
-//  - the header gives way to a fixed toolbar: title, search,
-//    reload (+ window buttons on Windows, where the client has
-//    no system title bar)
+//    (beside the macOS traffic lights); then New and Search
+//    (a dialog) above the nav; it ends in an account row
+//    instead of More / 社区与工具
+//  - one row metric everywhere: 36px rows 2px apart, 20px
+//    icons at x 20, labels at x 52, 14px text
+//  - the header gives way to a fixed toolbar: title, reload
+//    (+ window buttons on Windows, where the client has no
+//    system title bar)
 // =========================================================
 
 $ig-app-sidebar: 232px;
 $ig-app-toolbar: 52px;
-$ig-app-new-row: 44px;
 
 // the traffic lights: x 18, three 14px buttons 20px apart
 $ig-app-traffic-lights-w: 80px;
@@ -91,7 +93,19 @@ html.moaclab-desktop:has(> body.ig-desktop-app) {
     // room for the sidebar head (.ig-app-sidehead); the window already
     // says Moaclab, so no logo row
     #ig-rail {
-      padding: #{$ig-app-toolbar + $ig-app-new-row} 0 10px;
+      padding: $ig-app-toolbar 0 10px;
+    }
+
+    // New, Search
+    .ig-app-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin-bottom: 10px;
+    }
+
+    .ig-rail-ico--app-new::before {
+      mask-image: url($ig-app-plus);
     }
 
     .ig-logo {
@@ -101,7 +115,7 @@ html.moaclab-desktop:has(> body.ig-desktop-app) {
     .ig-rail-nav {
       gap: 2px;
       margin-block: 0;
-      padding-block: 4px 0;
+      padding-block: 0;
     }
 
     .ig-rail-foot {
@@ -149,19 +163,28 @@ html.moaclab-desktop:has(> body.ig-desktop-app) {
     }
 
     // 板块 / 工具
+    .ig-app-section {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
     .ig-app-section__title {
-      padding: 14px 10px 4px;
+      padding: 16px 10px 4px;
       color: var(--ig-muted);
       font-size: 11px;
       font-weight: 600;
       letter-spacing: 0.02em;
     }
 
-    .ig-rail-link--sub {
-      height: 32px;
+    .ig-rail-link--sub .ig-more-native-ico {
+      flex-basis: 20px;
 
-      .ig-more-native-ico {
-        flex-basis: 20px;
+      .d-icon,
+      img {
+        width: 20px;
+        height: 20px;
+        font-size: 20px;
       }
     }
 
@@ -289,42 +312,11 @@ html.moaclab-desktop:has(> body.ig-desktop-app) {
     gap: 2px;
     align-items: center;
     height: $ig-app-toolbar;
-    padding: 0 10px;
+    padding: 0 10px 0 15px; // first glyph over the icon column (x 30)
   }
 
   body.ig-desktop-app--macos .ig-app-sidehead__bar {
     padding-left: $ig-app-traffic-lights-w;
-  }
-
-  .ig-app-new {
-    box-sizing: border-box;
-    display: none;
-    gap: 12px;
-    align-items: center;
-    width: calc(100% - 20px);
-    height: 36px;
-    margin: 2px 10px 6px;
-    padding: 0 10px;
-    border: 0;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--ig-ink);
-    font-family: inherit;
-    font-size: 14px;
-    cursor: pointer;
-
-    &:hover {
-      background: var(--ig-hover);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--ig-ink);
-      outline-offset: -2px;
-    }
-  }
-
-  .ig-app-new__ico {
-    @include ig-app-glyph($ig-app-plus, 20px);
   }
 
   // the toolbar leaves room for the head's three buttons
@@ -345,16 +337,13 @@ html.moaclab-desktop:has(> body.ig-desktop-app) {
       width: $ig-app-sidebar;
     }
 
-    .ig-app-new {
-      display: flex;
-    }
-
     .ig-app-toolbar {
       padding-left: 16px;
     }
 
-    // New post is the sidebar's New row
-    .ig-app-create {
+    // New post and Search are the sidebar's first rows
+    .ig-app-create,
+    .ig-app-btn--search {
       display: none;
     }
   }
@@ -417,6 +406,10 @@ html.moaclab-desktop:has(> body.ig-desktop-app) {
   &--reload {
     @include ig-app-glyph($ig-refresh, 17px);
   }
+
+  &--search {
+    @include ig-app-glyph($ig-search, 17px);
+  }
 }
 
 .ig-app-toolbar__title {
@@ -426,55 +419,6 @@ html.moaclab-desktop:has(> body.ig-desktop-app) {
   font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-
-.ig-app-search {
-  box-sizing: border-box;
-  display: flex;
-  flex: 0 1 340px;
-  gap: 8px;
-  align-items: center;
-  min-width: 160px;
-  height: 32px;
-  margin: 0 0 0 auto;
-  padding: 0 10px;
-  border-radius: 8px;
-  background: var(--ig-pill);
-  color: var(--ig-muted);
-
-  &:focus-within {
-    box-shadow: 0 0 0 2px var(--ig-ink);
-  }
-
-  input[type="search"] {
-    flex: 1;
-    min-width: 0;
-    height: 100%;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    outline: none;
-    background: transparent;
-    box-shadow: none;
-    color: var(--ig-ink);
-    font: inherit;
-    font-size: 13px;
-  }
-
-  kbd {
-    padding: 1px 5px;
-    border: 1px solid var(--ig-border-strong);
-    border-radius: 4px;
-    background: var(--ig-card);
-    color: var(--ig-muted);
-    font-family: inherit;
-    font-size: 11px;
-    box-shadow: none;
-  }
-}
-
-.ig-app-search__ico {
-  @include ig-app-glyph($ig-search, 16px);
 }
 
 .ig-app-toolbar__actions {

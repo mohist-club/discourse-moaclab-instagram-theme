@@ -308,7 +308,7 @@ RSpec.describe "Instagram theme", unless: MEASUREMENT_RUN do
       open_in_desktop_client("/latest")
 
       expect(page).to have_css("body.ig-desktop-app.ig-desktop-app--windows")
-      expect(page).to have_css(".ig-app-toolbar .ig-app-search input[type='search']")
+      expect(page).to have_css(".ig-app-toolbar .ig-app-btn--reload")
       expect(page).to have_css(".ig-app-toolbar .ig-app-wincontrols .ig-app-wc", count: 3)
       expect(page).to have_css("#ig-rail .ig-app-sections .ig-rail-link--sub", minimum: 1)
       expect(page).to have_no_css(".d-header", visible: :visible)
@@ -319,7 +319,7 @@ RSpec.describe "Instagram theme", unless: MEASUREMENT_RUN do
       open_in_desktop_client("/latest", platform: "macos")
 
       expect(page).to have_css(".ig-app-sidehead .ig-app-sidehead__bar .ig-app-btn", count: 3)
-      expect(page).to have_css(".ig-app-sidehead .ig-app-new", visible: :visible)
+      expect(page).to have_css("#ig-rail .ig-app-actions .ig-app-action", count: 2)
       expect(page).to have_no_css(".ig-app-toolbar .ig-app-btn--back")
       expect(page).to have_no_css(".ig-app-toolbar .ig-app-create", visible: :visible)
       expect(page).to have_css("#ig-rail .ig-rail-foot .ig-app-account", visible: :visible)
@@ -331,13 +331,17 @@ RSpec.describe "Instagram theme", unless: MEASUREMENT_RUN do
       expect(page).to have_css("body.ig-app-sidebar-collapsed")
       expect(page).to have_no_css(".sidebar-wrapper", visible: :visible)
       expect(page).to have_css(".ig-app-toolbar .ig-app-create", visible: :visible)
+      expect(page).to have_css(".ig-app-toolbar .ig-app-btn--search", visible: :visible)
     end
 
-    it "searches from the toolbar" do
+    it "searches from the sidebar's search dialog" do
       open_in_desktop_client("/latest", platform: "macos")
 
       expect(page).to have_no_css(".ig-app-wincontrols")
-      find(".ig-app-search input[type='search']").fill_in(with: "keyboard\n")
+      find("#ig-rail .ig-app-action[data-key='app-search']").click
+      expect(page).to have_css(".ig-search-modal .ig-search--modal")
+      find(".ig-search-modal .ig-search__input").fill_in(with: "keyboard")
+      find(".ig-search-modal .ig-search__input").send_keys(:enter)
 
       expect(page).to have_current_path(%r{/search\?q=keyboard})
     end

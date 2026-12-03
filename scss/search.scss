@@ -349,3 +349,41 @@ body.ig-explore-search-page #main-outlet {
     }
   }
 }
+
+// ---- the desktop client's search dialog (components/ig-search-modal.gjs) ----
+.ig-search-modal {
+  .d-modal__container {
+    align-self: flex-start;
+    width: 600px;
+    max-width: calc(100vw - 32px);
+    margin-top: 12vh;
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .d-modal__header {
+    display: none;
+  }
+
+  .d-modal__body {
+    padding: 12px 0 0;
+  }
+}
+
+.ig-search.ig-search--modal {
+  max-width: none;
+  margin: 0;
+
+  .ig-search__field {
+    margin: 0 12px;
+  }
+
+  .ig-search__panel {
+    position: static;
+    max-height: min(60vh, 520px);
+    margin-top: 8px;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+}

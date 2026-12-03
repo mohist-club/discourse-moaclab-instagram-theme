@@ -23,6 +23,9 @@ import { i18n } from "discourse-i18n";
 // studios / categories, people, tags, then posts — from Discourse's quick
 // search (/search/query, the same call as the header search). Enter opens
 // the selected row, or Discourse's full search page.
+// With @inModal (the desktop client's search dialog, ig-search-modal.gjs)
+// it is always shown and open, takes focus, and calls @onClose when it
+// navigates or on Escape.
 
 const DEBOUNCE = 250;
 const MAX_ROWS = { categories: 5, users: 5, tags: 3, topics: 8 };
@@ -38,7 +41,18 @@ export default class IgExploreSearch extends Component {
   @tracked recent = null;
   @tracked activeIndex = -1;
 
+  get inModal() {
+    return !!this.args.inModal;
+  }
+
+  get isOpen() {
+    return this.inModal || this.open;
+  }
+
   get show() {
+    if (this.inModal) {
+      return true;
+    }
     const id = parseInt(settings.instagram_explore_category, 10) || 0;
     return (
       !!settings.instagram_explore_search &&
@@ -150,7 +164,17 @@ export default class IgExploreSearch extends Component {
   }
 
   // close when clicking outside
+  autofocus = modifier((element) => {
+    if (this.inModal) {
+      element.focus();
+      this.onFocus();
+    }
+  });
+
   outside = modifier((element) => {
+    if (this.inModal) {
+      return;
+    }
     const onDown = (event) => {
       if (!element.contains(event.target)) {
         this.open = false;
@@ -225,6 +249,11 @@ export default class IgExploreSearch extends Component {
         this.fullSearch();
       }
     } else if (event.key === "Escape") {
+      if (this.inModal) {
+        event.preventDefault();
+        this.args.onClose?.();
+        return;
+      }
       this.open = false;
       event.target.blur();
     }
@@ -232,11 +261,23 @@ export default class IgExploreSearch extends Component {
 
   go(url) {
     this.open = false;
+    this.args.onClose?.();
     DiscourseURL.routeTo(url);
   }
 
+  // a plain click on a result row: route in-app (and close the dialog)
   @action
-  fullSearch() {
+  openRow(url, event) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button) {
+      return;
+    }
+    event.preventDefault();
+    this.go(url);
+  }
+
+  @action
+  fullSearch(event) {
+    event?.preventDefault?.();
     if (this.canLogRecent) {
       updateRecentSearches(this.currentUser, this.trimmed);
     }
@@ -283,8 +324,15 @@ export default class IgExploreSearch extends Component {
 
   <template>
     {{#if this.show}}
-      {{bodyClass "ig-explore-search-page"}}
-      <div class="ig-search {{if this.open 'is-open'}}" {{this.outside}}>
+      {{#unless this.inModal}}
+        {{bodyClass "ig-explore-search-page"}}
+      {{/unless}}
+      <div
+        class="ig-search
+          {{if this.isOpen 'is-open'}}
+          {{if this.inModal 'ig-search--modal'}}"
+        {{this.outside}}
+      >
         <div class="ig-search__field">
           <span class="ig-search__icon" aria-hidden="true"></span>
           <input
@@ -297,6 +345,7 @@ export default class IgExploreSearch extends Component {
             {{on "focus" this.onFocus}}
             {{on "input" this.onInput}}
             {{on "keydown" this.onKeydown}}
+            {{this.autofocus}}
           />
           {{#if this.loading}}
             <span class="ig-search__spinner" aria-hidden="true"></span>
@@ -310,14 +359,16 @@ export default class IgExploreSearch extends Component {
           {{/if}}
         </div>
         {{#if this.open}}
-          <button
-            type="button"
-            class="ig-search__cancel"
-            {{on "click" this.cancel}}
-          >{{this.text "cancel"}}</button>
+          {{#unless this.inModal}}
+            <button
+              type="button"
+              class="ig-search__cancel"
+              {{on "click" this.cancel}}
+            >{{this.text "cancel"}}</button>
+          {{/unless}}
         {{/if}}
 
-        {{#if this.open}}
+        {{#if this.isOpen}}
           <div class="ig-search__panel" role="listbox">
             {{#if this.hasTerm}}
               {{#each this.rows as |row|}}
@@ -325,6 +376,7 @@ export default class IgExploreSearch extends Component {
                   class="ig-search__row {{if row.active 'is-active'}}"
                   href={{row.url}}
                   role="option"
+                  {{on "click" (fn this.openRow row.url)}}
                   aria-selected={{if row.active "true" "false"}}
                 >
                   {{#if row.image}}
