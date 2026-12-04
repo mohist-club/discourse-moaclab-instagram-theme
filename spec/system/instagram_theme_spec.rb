@@ -124,6 +124,17 @@ RSpec.describe "Instagram theme", unless: MEASUREMENT_RUN do
       expect(page).to have_css(".ig-st__heading")
       expect(page).to have_css("#ig-rail a.ig-rail-link.active[data-key='following']")
       expect(page).to have_no_css("#ig-rail a.ig-rail-link.active[data-key='studios']")
+
+      # the rail's 我的关注 from another page lands on the same pick
+      visit("/latest")
+      find("#ig-rail a.ig-rail-link[data-key='following']").click
+
+      expect(page).to have_css(".ig-st-row--following.is-active")
+      expect(page).to have_current_path(/[?&]studio=following/)
+
+      find("#ig-rail a.ig-rail-link[data-key='studios']").click
+
+      expect(page).to have_css(".ig-st-row--all.is-active")
     end
 
     it "leaves /categories as Discourse's own page" do

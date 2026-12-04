@@ -4,7 +4,12 @@ import Category from "discourse/models/category";
 import { i18n } from "discourse-i18n";
 import IgSearchModal from "../components/ig-search-modal";
 import { isDesktopAppActive } from "../lib/ig-desktop-app";
-import { isStudiosPath, studiosPath } from "../lib/ig-studios";
+import DiscourseURL from "discourse/lib/url";
+import {
+  isStudiosPath,
+  setPendingStudio,
+  studiosPath,
+} from "../lib/ig-studios";
 
 // Instagram desktop shell:
 //  - a fixed Instagram left rail (#ig-rail): logo glyph, Home / Explore /
@@ -922,6 +927,41 @@ function railQueryLinkMatches(hrefPath) {
 
 // the studios page swaps ?studio= in place (history.replaceState)
 window.addEventListener("ig:rail-sync", () => syncActive());
+
+// rail links to the studios page (工作室, 我的关注 = ?studio=following):
+// on the page they only switch its list; from elsewhere the pick rides
+// along, since the router drops ?studio=
+document.addEventListener(
+  "click",
+  (event) => {
+    if (event.defaultPrevented || event.button !== 0) {
+      return;
+    }
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    const a = event.target.closest?.("#ig-rail a.ig-rail-link");
+    const path = studiosPath();
+    const [hrefPath, hrefQuery] = (a?.getAttribute("href") || "").split("?");
+    if (!a || !path || hrefPath !== path) {
+      return;
+    }
+    const studio = new URLSearchParams(hrefQuery || "").get("studio") || "";
+    if (window.location.pathname.replace(/\/$/, "") === path) {
+      event.preventDefault();
+      event.stopPropagation();
+      window.dispatchEvent(
+        new CustomEvent("ig:studios-pick", { detail: studio || "all" })
+      );
+    } else if (studio) {
+      event.preventDefault();
+      event.stopPropagation();
+      setPendingStudio(studio);
+      DiscourseURL.routeTo(path);
+    }
+  },
+  true
+);
 
 function syncActive() {
   const path = window.location.pathname;
