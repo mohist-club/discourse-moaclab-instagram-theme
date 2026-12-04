@@ -236,6 +236,10 @@ body.ig-desktop-shell:not(.admin-interface) {
       mask-image: url($ig-studio);
     }
 
+    &--following::before {
+      mask-image: url($ig-following);
+    }
+
     &--activity::before {
       mask-image: url($ig-heart);
     }
@@ -319,6 +323,10 @@ body.ig-desktop-shell:not(.admin-interface) {
 
     .ig-rail-ico--studios::before {
       mask-image: url($ig-studio-filled);
+    }
+
+    .ig-rail-ico--following::before {
+      mask-image: url($ig-following-filled);
     }
 
     .ig-rail-ico--activity::before {

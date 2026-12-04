@@ -343,8 +343,7 @@ html.moaclab-desktop:has(> body.ig-desktop-app) {
       padding-left: 8px;
     }
 
-    // New post and Search are the sidebar's first rows
-    .ig-app-create,
+    // Search is a sidebar row; 新话题 stays in the tab bar
     .ig-app-btn--search {
       display: none;
     }

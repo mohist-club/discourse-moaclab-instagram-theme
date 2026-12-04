@@ -92,8 +92,9 @@ RSpec.describe "Instagram theme", unless: MEASUREMENT_RUN do
       expect(page).to have_no_css("#ig-rail a.ig-rail-link[data-key='search']")
     end
 
-    it "shows the studios under a profile header on the parent's subcategories page" do
-      Fabricate(:topic, category: studios.first).tap { |topic| Fabricate(:post, topic: topic) }
+    it "lists 全部 and the studios beside the latest topics, and swaps them in place" do
+      topic = Fabricate(:topic, category: studios.first, title: "A studio's first post here")
+      Fabricate(:post, topic: topic)
       # topic counts and featured topics are kept by background jobs
       Category.update_stats
       CategoryFeaturedTopic.feature_topics
@@ -101,28 +102,35 @@ RSpec.describe "Instagram theme", unless: MEASUREMENT_RUN do
       visit(studios_path)
 
       expect(page).to have_css("body.ig-studios-page")
-      expect(page).to have_css(".ig-sp__hd .ig-sp__stats li b", text: studios.size.to_s)
-      expect(page).to have_css(".ig-sp__tab.is-active[data-tab='recent']")
-      # the studio with a post is a card, the others wait as logo tiles
-      expect(page).to have_css(
-        ".ig-sp__sec--recent .ig-sp-card",
-        count: 1,
-        text: studios.first.name,
-      )
-      expect(page).to have_css(".ig-sp__sec--waiting .ig-sp-mini", count: studios.size - 1)
+      expect(page).to have_css(".ig-st-row--all.is-active")
+      expect(page).to have_css(".ig-st-row--following")
+      # every studio, the one with a post first
+      expect(page).to have_css(".ig-st-row[data-studio]", count: studios.size)
+      expect(find(".ig-st-row[data-studio]", match: :first)).to have_text(studios.first.name)
+      # 全部: no header, tabs and the parent's latest topics
+      expect(page).to have_no_css(".ig-st-hd")
+      expect(page).to have_css(".ig-st-tab.is-active[data-tab='latest']")
+      expect(page).to have_css(".ig-st-tile[data-topic-id='#{topic.id}']")
       expect(page).to have_css("#ig-rail a.ig-rail-link.active[data-key='studios']")
 
-      find(".ig-sp__tab[data-tab='all']").click
+      find(".ig-st-row[data-studio]", match: :first).click
 
-      expect(page).to have_css(".ig-sp__sec--all .ig-sp-mini", count: studios.size)
-      studios.each { |studio| expect(page).to have_css(".ig-sp-mini", text: studio.name) }
+      expect(page).to have_css(".ig-st-hd h1", text: studios.first.name)
+      expect(page).to have_css(".ig-st-tile[data-topic-id='#{topic.id}']")
+      expect(page).to have_current_path(/[?&]studio=/)
+
+      find(".ig-st-row--following").click
+
+      expect(page).to have_css(".ig-st__heading")
+      expect(page).to have_css("#ig-rail a.ig-rail-link.active[data-key='following']")
+      expect(page).to have_no_css("#ig-rail a.ig-rail-link.active[data-key='studios']")
     end
 
     it "leaves /categories as Discourse's own page" do
       visit("/categories")
 
       expect(page).to have_css(".category-list, .category-boxes, .categories-list")
-      expect(page).to have_no_css(".ig-sp")
+      expect(page).to have_no_css(".ig-st")
       expect(page).to have_no_css("body.ig-studios-page")
     end
 
@@ -133,7 +141,7 @@ RSpec.describe "Instagram theme", unless: MEASUREMENT_RUN do
 
       expect(page).to have_css("#ig-rail a.ig-rail-link[data-key='search']")
       expect(page).to have_no_css("#ig-rail a.ig-rail-link[data-key='studios']")
-      expect(page).to have_no_css(".ig-sp")
+      expect(page).to have_no_css(".ig-st")
     end
   end
 
@@ -335,11 +343,13 @@ RSpec.describe "Instagram theme", unless: MEASUREMENT_RUN do
       expect(page).to have_css(".ig-app-sidehead .ig-app-sidehead__bar .ig-app-btn", count: 1)
       expect(page).to have_css(".ig-app-toolbar .ig-app-toolbar__nav .ig-app-btn--back")
       expect(page).to have_css(".ig-app-toolbar .ig-app-toolbar__nav .ig-app-btn--forward")
-      expect(page).to have_css("#ig-rail .ig-rail-nav > .ig-rail-link", count: 4)
-      expect(page).to have_css("#ig-rail .ig-rail-nav .ig-app-action", count: 2)
+      # 首页, 搜索, 消息 (我的关注 needs the studios page); 新话题 is in the tab bar
+      expect(page).to have_css("#ig-rail .ig-rail-nav > .ig-rail-link", count: 3)
+      expect(page).to have_css("#ig-rail .ig-rail-nav .ig-app-action", count: 1)
+      expect(page).to have_no_css("#ig-rail [data-key='app-new']")
       expect(page).to have_no_css("#ig-rail .ig-rail-nav [data-key='explore']")
       expect(page).to have_no_css("#ig-rail .ig-rail-nav [data-key='activity']")
-      expect(page).to have_no_css(".ig-app-toolbar .ig-app-create", visible: :visible)
+      expect(page).to have_css(".ig-app-toolbar .ig-app-create", visible: :visible)
       expect(page).to have_css("#ig-rail .ig-rail-foot .ig-app-account", visible: :visible)
       expect(page).to have_no_css("#ig-rail .ig-rail-menu-btn[data-key='more']")
       expect(page).to have_no_css("#ig-rail .ig-rail-menu-btn[data-key='apps']")

@@ -33,7 +33,7 @@ const studioCache = new Map();
 const aboutCache = new Map();
 let worksTagCheck = null; // { name, promise }: does the Works tag exist?
 
-function worksTagExists(name) {
+export function worksTagExists(name) {
   if (worksTagCheck?.name !== name) {
     worksTagCheck = {
       name,
@@ -46,7 +46,7 @@ function worksTagExists(name) {
 }
 
 // only plain web links are rendered (a setting could hold anything)
-function webUrl(value) {
+export function webUrl(value) {
   const text = String(value || "").trim();
   if (!/^https?:\/\//i.test(text)) {
     return null;
@@ -76,7 +76,7 @@ export function aboutTopicId(category) {
   return match ? parseInt(match[1], 10) : null;
 }
 
-function studioLinks(categoryId) {
+export function studioLinks(categoryId) {
   const entries = Array.isArray(settings.instagram_studio_links)
     ? settings.instagram_studio_links
     : [];

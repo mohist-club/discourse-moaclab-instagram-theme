@@ -1,6 +1,5 @@
 import { ajax } from "discourse/lib/ajax";
 import { apiInitializer } from "discourse/lib/api";
-import DiscourseURL from "discourse/lib/url";
 import Category from "discourse/models/category";
 import { i18n } from "discourse-i18n";
 import IgSearchModal from "../components/ig-search-modal";
@@ -286,6 +285,17 @@ function ensureRail(api, siteSettings) {
 
   const items = [
     { key: "home", href: "/", icon: "home", label: railLabel("home") },
+    // 我的关注: the studios page's merged feed of the followed categories
+    ...(u && studiosPath()
+      ? [
+          {
+            key: "following",
+            href: `${studiosPath()}?studio=following`,
+            icon: "following",
+            label: railLabel("following"),
+          },
+        ]
+      : []),
     {
       key: "explore",
       href: exploreHref(api.container.lookup("service:site")),
@@ -334,7 +344,7 @@ function ensureRail(api, siteSettings) {
 
   const desktop = isDesktopAppActive();
   if (desktop) {
-    // the desktop client's sidebar: 新话题, 首页, 搜索 (a dialog), 消息, then
+    // the desktop client's sidebar: 首页, 我的关注, 搜索 (a dialog), 消息, then
     // the 板块 links (desktop_app_sidebar_links); notifications are in the
     // tab bar, the profile in the account row
     desktopAppNav(api, items).forEach((el) => nav.append(el));
@@ -409,15 +419,10 @@ function desktopAppNav(api, items) {
     btn.addEventListener("click", onClick);
     return btn;
   };
+  // 新话题 sits in the tab bar (ig-desktop-toolbar.gjs) at all times
   return [
-    button("app-new", "app-new", t("desktop_app.new"), () => {
-      if (!api.getCurrentUser()) {
-        DiscourseURL.routeTo("/login");
-        return;
-      }
-      api.container.lookup("service:composer")?.openNewTopic({});
-    }),
     railLink(byKey.home),
+    ...(byKey.following ? [railLink(byKey.following)] : []),
     button("app-search", "search", t("desktop_app.search"), () => {
       if (!document.querySelector(".ig-search-modal")) {
         api.container.lookup("service:modal")?.show(IgSearchModal);
@@ -906,6 +911,18 @@ function closeMorePanel() {
   morePanelCleanup = null;
 }
 
+function railQueryLinkMatches(hrefPath) {
+  return [...document.querySelectorAll("#ig-rail a.ig-rail-link")].some(
+    (other) => {
+      const [p, q] = (other.getAttribute("href") || "").split("?");
+      return q && p === hrefPath && window.location.search === `?${q}`;
+    }
+  );
+}
+
+// the studios page swaps ?studio= in place (history.replaceState)
+window.addEventListener("ig:rail-sync", () => syncActive());
+
 function syncActive() {
   const path = window.location.pathname;
   const explore = document.body.classList.contains("ig-explore");
@@ -919,7 +936,15 @@ function syncActive() {
       a.classList.toggle("active", explore);
       return;
     }
-    const active = href === "/" ? path === "/" : path.startsWith(href);
+    // a link with a query (我的关注: studios page ?studio=following) is
+    // active only with that query; the plain link then steps aside
+    const [hrefPath, hrefQuery] = href.split("?");
+    let active = href === "/" ? path === "/" : path.startsWith(hrefPath);
+    if (hrefQuery) {
+      active = active && window.location.search === `?${hrefQuery}`;
+    } else if (active && railQueryLinkMatches(hrefPath)) {
+      active = false;
+    }
     a.classList.toggle("active", active);
   });
 }
