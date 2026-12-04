@@ -9,24 +9,25 @@ import bodyClass from "discourse/helpers/body-class";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
 import { NotificationLevels } from "discourse/lib/notification-levels";
-import DiscourseURL from "discourse/lib/url";
 import Category from "discourse/models/category";
 import { i18n } from "discourse-i18n";
 import { studiosParentId, takePendingStudio } from "../lib/ig-studios";
-import { studioLinks, webUrl, worksTagExists } from "./ig-studio-header";
+import IgStudioHeader from "./ig-studio-header";
 
 // The studios page (instagram_studios_page), on the studio parent's
 // subcategories page (/c/keyboards/13/subcategories), in two columns
 // beside the site's own sidebar:
-//   list (352px, scrolls on its own, sticky under the header / the
-//   desktop client's tab bar): 全部, 我的关注 (signed in), then every
-//   studio, the most recently updated first, studios without posts last;
-//   a blue dot marks new or unread topics
+//   list (240px, scrolls on its own, sticky under the header / the
+//   desktop client's tab bar): 全部 and 我的关注 (signed in) with their
+//   counts, then every studio in 48px rows, the most recently updated
+//   first, studios without posts last; new or unread topics give the
+//   logo a story ring and a blue dot
 //   content: 全部 → the parent's latest topics (studios included), tabs
 //   最新 / 热门, no header; 我的关注 → the latest topics of the followed
-//   categories, merged; a studio → a compact header (logo in a story
-//   ring, name, 进入主页 to its own page, counts, description, 关注 /
-//   发帖, Discord / website) and tabs 帖子 / 作品 / 热门 / 关于
+//   categories, merged; a studio → its own page's header, the same
+//   component (ig-studio-header.gjs, @embedded): logo, counts, links,
+//   members, 关注 / 发帖 / share, highlights, icon tabs 帖子 / 作品 /
+//   热门 / 关于
 //   grid: 3 columns of 3:4 tiles, 1px gaps, the topic's image (else its
 //   title); on 全部 / 我的关注 a tile carries its studio's logo
 // Picking a row only swaps the content; the URL keeps ?studio=<slug>
@@ -64,21 +65,21 @@ function lastUpdate(topics) {
   return times.length ? Math.max(...times) : null;
 }
 
-function updatedLabel(time) {
+function ageLabel(time) {
   if (!time) {
-    return t("no_posts");
+    return null;
   }
   const days = Math.floor((Date.now() - time) / DAY);
   if (days < 1) {
-    return t("updated_today");
+    return t("age_today");
   }
   if (days < 30) {
-    return t("updated_days", { count: days });
+    return t("age_days", { count: days });
   }
   if (days < 365) {
-    return t("updated_months", { count: Math.floor(days / 30) });
+    return t("age_months", { count: Math.floor(days / 30) });
   }
-  return t("updated_years", { count: Math.floor(days / 365) });
+  return t("age_years", { count: Math.floor(days / 365) });
 }
 
 function logoOf(category) {
@@ -112,7 +113,6 @@ const Avatar = <template>
 export default class IgStudiosPage extends Component {
   @service router;
   @service currentUser;
-  @service composer;
   @service site;
 
   @tracked sel = queryStudio() || "all";
@@ -121,9 +121,6 @@ export default class IgStudiosPage extends Component {
   @tracked loading = false;
   @tracked moreUrl = null;
   @tracked loadingMore = false;
-  @tracked worksAvailable = false;
-  @tracked levels = {};
-  @tracked busy = false;
 
   token = 0;
 
@@ -136,14 +133,6 @@ export default class IgStudiosPage extends Component {
       this.writeUrl(pending);
     }
     window.addEventListener("ig:studios-pick", this.onRailPick);
-    const tag = this.worksTag;
-    if (tag) {
-      worksTagExists(tag).then((exists) => {
-        if (!this.isDestroying && !this.isDestroyed) {
-          this.worksAvailable = exists;
-        }
-      });
-    }
     if (this.show) {
       this.load();
     }
@@ -243,7 +232,9 @@ export default class IgStudiosPage extends Component {
         logo: logoOf(c),
         news: hasNews(c),
         meta: c.topic_count
-          ? `${t("posts_line", { count: c.topic_count })} · ${updatedLabel(time)}`
+          ? [t("posts_short", { count: c.topic_count }), ageLabel(time)]
+              .filter(Boolean)
+              .join(" · ")
           : t("no_posts"),
       }));
   }
@@ -269,25 +260,38 @@ export default class IgStudiosPage extends Component {
     );
   }
 
+  // the right-hand counts: posts in every studio; followed categories
+  get allCount() {
+    return this.studios.reduce(
+      (sum, s) => sum + (s.category.topic_count || 0),
+      0
+    );
+  }
+
   get allLine() {
     return t("all_line", { count: this.studios.length });
   }
 
+  get followingCount() {
+    return this.followedCategories.length;
+  }
+
   get followingLine() {
-    return t("following_line", { count: this.followedCategories.length });
+    return t("following_line", { count: this.followingCount });
+  }
+
+  // a studio: the header's icon tabs (posts = latest)
+  get currentList() {
+    return this.current ? [this.current.category] : [];
+  }
+
+  get headerTab() {
+    return this.tab === "latest" ? "posts" : this.tab;
   }
 
   get tabs() {
-    const list = this.current
-      ? [
-          ["latest", t("tab_posts")],
-          ...(this.worksTag && this.worksAvailable
-            ? [["works", t("tab_works")]]
-            : []),
-          ["top", t("tab_top")],
-          ["about", t("tab_about")],
-        ]
-      : this.onFollowing
+    const list =
+      this.current || this.onFollowing
         ? []
         : [
             ["latest", t("tab_latest")],
@@ -439,39 +443,6 @@ export default class IgStudiosPage extends Component {
     return t("empty");
   }
 
-  // ---- studio header ----
-  get studioStats() {
-    const c = this.current?.category;
-    if (!c) {
-      return "";
-    }
-    return t("stats", {
-      posts: c.topic_count || 0,
-      replies: Math.max((c.post_count || 0) - (c.topic_count || 0), 0),
-    });
-  }
-
-  get studioBio() {
-    return this.current?.category?.description_text || "";
-  }
-
-  get following() {
-    const c = this.current?.category;
-    if (!c) {
-      return false;
-    }
-    const level = this.levels[c.id] ?? c.notification_level;
-    return FOLLOWING.includes(level);
-  }
-
-  get links() {
-    const entry = this.current ? studioLinks(this.current.id) : null;
-    return {
-      discord: webUrl(entry?.discord),
-      website: webUrl(entry?.website),
-    };
-  }
-
   // ---- actions ----
   @action
   pick(key, event) {
@@ -495,39 +466,8 @@ export default class IgStudiosPage extends Component {
   }
 
   @action
-  async toggleFollow() {
-    const c = this.current?.category;
-    if (!c) {
-      return;
-    }
-    if (!this.currentUser) {
-      DiscourseURL.routeTo("/login");
-      return;
-    }
-    if (this.busy) {
-      return;
-    }
-    const level = this.following
-      ? NotificationLevels.REGULAR
-      : NotificationLevels.WATCHING_FIRST_POST;
-    this.busy = true;
-    try {
-      await c.setNotification(level);
-      this.levels = { ...this.levels, [c.id]: level };
-    } catch (error) {
-      popupAjaxError(error);
-    } finally {
-      this.busy = false;
-    }
-  }
-
-  @action
-  newPost() {
-    if (!this.currentUser) {
-      DiscourseURL.routeTo("/login");
-      return;
-    }
-    this.composer.openNewTopic({ category: this.current?.category });
+  setHeaderTab(key) {
+    this.setTab(key === "posts" ? "latest" : key);
   }
 
   <template>
@@ -535,7 +475,10 @@ export default class IgStudiosPage extends Component {
       {{bodyClass "ig-studios-page"}}
       <section class="ig-st">
         <nav class="ig-st__list" aria-label={{t "list_title"}}>
-          <h2 class="ig-st__list-title">{{t "list_title"}}</h2>
+          <h2 class="ig-st__list-title">
+            {{t "list_title"}}
+            <span class="ig-st__list-count">{{this.studios.length}}</span>
+          </h2>
           <a
             href={{this.selfPath}}
             class="ig-st-row ig-st-row--all {{if this.onAll 'is-active'}}"
@@ -545,8 +488,11 @@ export default class IgStudiosPage extends Component {
             <span class="ig-st-av ig-st-av--all" aria-hidden="true"></span>
             <span class="ig-st-row__text">
               <span class="ig-st-row__name">{{t "all"}}</span>
-              <span class="ig-st-row__meta">{{this.allLine}}</span>
             </span>
+            <span
+              class="ig-st-row__count"
+              title={{this.allLine}}
+            >{{this.allCount}}</span>
           </a>
           {{#if this.currentUser}}
             <a
@@ -562,8 +508,11 @@ export default class IgStudiosPage extends Component {
               ></span>
               <span class="ig-st-row__text">
                 <span class="ig-st-row__name">{{t "following_title"}}</span>
-                <span class="ig-st-row__meta">{{this.followingLine}}</span>
               </span>
+              <span
+                class="ig-st-row__count"
+                title={{this.followingLine}}
+              >{{this.followingCount}}</span>
             </a>
           {{/if}}
           <div class="ig-st__sep" role="separator"></div>
@@ -577,7 +526,9 @@ export default class IgStudiosPage extends Component {
               title={{studio.name}}
               {{on "click" (fn this.pick studio.key)}}
             >
-              <Avatar @logo={{studio.logo}} @letter={{studio.letter}} />
+              <span class="ig-st-ring">
+                <Avatar @logo={{studio.logo}} @letter={{studio.letter}} />
+              </span>
               <span class="ig-st-row__text">
                 <span class="ig-st-row__name">{{studio.name}}</span>
                 <span class="ig-st-row__meta">{{studio.meta}}</span>
@@ -590,70 +541,17 @@ export default class IgStudiosPage extends Component {
         </nav>
 
         <div class="ig-st__main">
-          {{#if this.current}}
-            <header class="ig-st-hd">
-              <span class="ig-st-hd__ring {{if this.current.news 'is-new'}}">
-                <Avatar
-                  @logo={{this.current.logo}}
-                  @letter={{this.current.letter}}
-                  @extra="ig-st-av--big"
-                />
-              </span>
-              <div class="ig-st-hd__info">
-                <div class="ig-st-hd__title">
-                  <h1>{{this.current.name}}</h1>
-                  <a
-                    class="ig-st-hd__enter"
-                    href={{this.current.category.url}}
-                  >{{t "enter"}}</a>
-                </div>
-                <p class="ig-st-hd__stats">{{this.studioStats}}</p>
-                {{#if this.studioBio}}
-                  <p class="ig-st-hd__bio">{{this.studioBio}}</p>
-                {{/if}}
-              </div>
-            </header>
-            <div class="ig-st-hd__actions">
-              <button
-                type="button"
-                class="ig-st-btn
-                  {{if this.following 'ig-st-btn--grey' 'ig-st-btn--primary'}}"
-                disabled={{this.busy}}
-                {{on "click" this.toggleFollow}}
-              >{{if this.following (t "followed") (t "follow")}}</button>
-              <button
-                type="button"
-                class="ig-st-btn ig-st-btn--grey"
-                {{on "click" this.newPost}}
-              >{{t "post"}}</button>
-              {{#if this.links.discord}}
-                <a
-                  class="ig-st-btn ig-st-btn--icon ig-st-btn--discord"
-                  href={{this.links.discord}}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title="Discord"
-                  aria-label="Discord"
-                ></a>
-              {{/if}}
-              {{#if this.links.website}}
-                <a
-                  class="ig-st-btn ig-st-btn--icon ig-st-btn--web"
-                  href={{this.links.website}}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title={{t "website"}}
-                  aria-label={{t "website"}}
-                ></a>
-              {{/if}}
-            </div>
-          {{/if}}
+          {{#each this.currentList key="id" as |category|}}
+            <IgStudioHeader
+              @category={{category}}
+              @embedded={{true}}
+              @tab={{this.headerTab}}
+              @onTab={{this.setHeaderTab}}
+            />
+          {{/each}}
 
           {{#if this.tabs.length}}
-            <div
-              class="ig-st-tabs {{if this.current 'ig-st-tabs--studio'}}"
-              role="tablist"
-            >
+            <div class="ig-st-tabs" role="tablist">
               {{#each this.tabs as |tab|}}
                 <button
                   type="button"
@@ -665,17 +563,12 @@ export default class IgStudiosPage extends Component {
                 >{{tab.label}}</button>
               {{/each}}
             </div>
-          {{else}}
+          {{else if this.onFollowing}}
             <h1 class="ig-st__heading">{{t "following_title"}}</h1>
           {{/if}}
 
           {{#if this.onAbout}}
-            <div class="ig-st-about">
-              {{#if this.studioBio}}
-                <p>{{this.studioBio}}</p>
-              {{/if}}
-              <a href={{this.current.category.url}}>{{t "enter"}}</a>
-            </div>
+            {{! the header shows the about topic }}
           {{else if this.loading}}
             <div class="ig-st-grid is-loading" aria-busy="true">
               <span class="ig-st-tile ig-st-tile--ghost"></span>

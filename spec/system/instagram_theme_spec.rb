@@ -108,14 +108,28 @@ RSpec.describe "Instagram theme", unless: MEASUREMENT_RUN do
       expect(page).to have_css(".ig-st-row[data-studio]", count: studios.size)
       expect(find(".ig-st-row[data-studio]", match: :first)).to have_text(studios.first.name)
       # 全部: no header, tabs and the parent's latest topics
-      expect(page).to have_no_css(".ig-st-hd")
+      expect(page).to have_no_css(".ig-studio--embedded")
       expect(page).to have_css(".ig-st-tab.is-active[data-tab='latest']")
       expect(page).to have_css(".ig-st-tile[data-topic-id='#{topic.id}']")
       expect(page).to have_css("#ig-rail a.ig-rail-link.active[data-key='studios']")
 
       find(".ig-st-row[data-studio]", match: :first).click
 
-      expect(page).to have_css(".ig-st-hd h1", text: studios.first.name)
+      # the studio's own page header, in place, with its icon tabs
+      expect(page).to have_css(".ig-studio--embedded .ig-studio__name", text: studios.first.name)
+      expect(page).to have_css(".ig-studio--embedded .ig-studio__tab--posts.is-active")
+      expect(page).to have_no_css("body.ig-studio-page")
+      expect(page).to have_css(".ig-st-tile[data-topic-id='#{topic.id}']")
+      expect(page).to have_current_path(/[?&]studio=/)
+
+      find(".ig-studio--embedded .ig-studio__tab--about").click
+
+      expect(page).to have_css(".ig-studio--embedded .ig-studio__about")
+      expect(page).to have_no_css(".ig-st-grid")
+      expect(page).to have_current_path(/[?&]studio=/)
+
+      find(".ig-studio--embedded .ig-studio__tab--posts").click
+
       expect(page).to have_css(".ig-st-tile[data-topic-id='#{topic.id}']")
       expect(page).to have_current_path(/[?&]studio=/)
 

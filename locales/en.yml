@@ -98,31 +98,22 @@ en:
         other: "%{count} followed categories"
       following_none: "You don't follow any studios or categories yet. Open a studio and tap Follow."
       news: "New posts"
-      posts_line:
+      posts_short:
         one: "%{count} post"
         other: "%{count} posts"
-      updated_today: "updated today"
-      updated_days:
-        one: "updated %{count} day ago"
-        other: "updated %{count} days ago"
-      updated_months:
-        one: "updated %{count} month ago"
-        other: "updated %{count} months ago"
-      updated_years:
-        one: "updated %{count} year ago"
-        other: "updated %{count} years ago"
+      age_today: "today"
+      age_days:
+        one: "%{count}d"
+        other: "%{count}d"
+      age_months:
+        one: "%{count}mo"
+        other: "%{count}mo"
+      age_years:
+        one: "%{count}y"
+        other: "%{count}y"
       no_posts: "No posts yet"
-      enter: "Open studio page ›"
-      stats: "%{posts} posts · %{replies} replies"
-      follow: "Follow"
-      followed: "Following"
-      post: "New post"
-      website: "Website"
       tab_latest: "Latest"
-      tab_posts: "Posts"
-      tab_works: "Works"
       tab_top: "Top"
-      tab_about: "About"
       empty: "No posts yet."
       load_more: "Load more"
     search:
