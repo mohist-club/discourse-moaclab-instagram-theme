@@ -1,5 +1,6 @@
 import Component from "@glimmer/component";
 import { tracked } from "@glimmer/tracking";
+import { fn } from "@ember/helper";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
@@ -26,6 +27,10 @@ import { i18n } from "discourse-i18n";
 // 关于 shows the category's about topic in place of the grid; the links
 // come from instagram_studio_links, the Works tag from
 // instagram_studio_works_tag.
+// @embedded: the same header as the content of the studios page
+// (ig-studios-page.gjs): no page-wide body classes, the tabs report to
+// @onTab instead of navigating, @tab (posts / works / top) is the active
+// one; the host shows the grid below.
 
 const MEMBER_PREVIEW = 3;
 const HIGHLIGHTS_MAX = 8;
@@ -151,8 +156,12 @@ export default class IgStudioHeader extends Component {
     return this.args.category;
   }
 
+  get embedded() {
+    return !!this.args.embedded;
+  }
+
   get show() {
-    return isStudio(this.category);
+    return this.embedded ? !!this.category : isStudio(this.category);
   }
 
   text(key, options) {
@@ -271,6 +280,9 @@ export default class IgStudioHeader extends Component {
     if (this.aboutOpen) {
       return "about";
     }
+    if (this.embedded) {
+      return this.args.tab || "posts";
+    }
     if (this.onWorks) {
       return "works";
     }
@@ -362,7 +374,7 @@ export default class IgStudioHeader extends Component {
     const id = this.category.id;
     let promise = studioCache.get(id);
     if (!promise) {
-      const pageList = this.discovery?.currentTopicList;
+      const pageList = this.embedded ? null : this.discovery?.currentTopicList;
       const onPage =
         !this.onTop &&
         !this.onWorks &&
@@ -442,9 +454,21 @@ export default class IgStudioHeader extends Component {
   }
 
   @action
+  pickTab(key, event) {
+    this.closeAbout();
+    if (this.embedded) {
+      event?.preventDefault();
+      this.args.onTab?.(key);
+    }
+  }
+
+  @action
   async openAbout() {
     const id = this.category.id;
     this.aboutFor = id;
+    if (this.embedded) {
+      this.args.onTab?.("about");
+    }
     if (aboutCache.has(id)) {
       this.aboutHtml = aboutCache.get(id);
       return;
@@ -489,12 +513,16 @@ export default class IgStudioHeader extends Component {
 
   <template>
     {{#if this.show}}
-      {{bodyClass "ig-studio-page"}}
-      {{#if this.coverUrl}}
-        {{bodyClass "ig-studio-cover-page"}}
-      {{/if}}
+      {{#unless this.embedded}}
+        {{bodyClass "ig-studio-page"}}
+        {{#if this.coverUrl}}
+          {{bodyClass "ig-studio-cover-page"}}
+        {{/if}}
+      {{/unless}}
       <section
-        class="ig-studio {{if this.coverUrl 'ig-studio--cover'}}"
+        class="ig-studio
+          {{if this.coverUrl 'ig-studio--cover'}}
+          {{if this.embedded 'ig-studio--embedded'}}"
         {{this.loadStudio}}
         {{this.checkWorksTag}}
       >
@@ -636,7 +664,7 @@ export default class IgStudioHeader extends Component {
               title={{tab.label}}
               aria-label={{tab.label}}
               aria-current={{if tab.active "page"}}
-              {{on "click" this.closeAbout}}
+              {{on "click" (fn this.pickTab tab.key)}}
             >
               <span
                 class="ig-studio__tab-icon ig-studio__tab-icon--{{tab.key}}"
@@ -661,7 +689,9 @@ export default class IgStudioHeader extends Component {
         </nav>
 
         {{#if this.aboutOpen}}
-          {{bodyClass "ig-studio-about-open"}}
+          {{#unless this.embedded}}
+            {{bodyClass "ig-studio-about-open"}}
+          {{/unless}}
           <article class="ig-studio__about cooked">
             {{#if this.aboutContent}}
               {{this.aboutContent}}

@@ -98,31 +98,22 @@ zh_CN:
         other: "关注的 %{count} 个工作室和分类"
       following_none: "还没有关注的工作室或分类。进入工作室点「关注」即可。"
       news: "有新帖子"
-      posts_line:
-        one: "%{count} 篇帖子"
-        other: "%{count} 篇帖子"
-      updated_today: "今天更新"
-      updated_days:
-        one: "%{count} 天前更新"
-        other: "%{count} 天前更新"
-      updated_months:
-        one: "%{count} 个月前更新"
-        other: "%{count} 个月前更新"
-      updated_years:
-        one: "%{count} 年前更新"
-        other: "%{count} 年前更新"
+      posts_short:
+        one: "%{count} 帖"
+        other: "%{count} 帖"
+      age_today: "今天"
+      age_days:
+        one: "%{count} 天前"
+        other: "%{count} 天前"
+      age_months:
+        one: "%{count} 个月前"
+        other: "%{count} 个月前"
+      age_years:
+        one: "%{count} 年前"
+        other: "%{count} 年前"
       no_posts: "暂无帖子"
-      enter: "进入主页 ›"
-      stats: "%{posts} 篇帖子 · %{replies} 条回复"
-      follow: "关注"
-      followed: "已关注"
-      post: "发帖"
-      website: "官网"
       tab_latest: "最新"
-      tab_posts: "帖子"
-      tab_works: "作品"
       tab_top: "热门"
-      tab_about: "关于"
       empty: "还没有帖子。"
       load_more: "加载更多"
     search:
