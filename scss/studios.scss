@@ -381,9 +381,21 @@ body.ig-studios-page[class*="navigation-"] #main-outlet {
   text-align: center;
 }
 
-// a studio's own header inside the content column
+// a studio's own header inside the content column: every block as wide
+// as the grid below, so their edges line up
 .ig-studio--embedded {
   padding-top: 20px;
+
+  .ig-studio__top,
+  .ig-studio__actions,
+  .ig-studio__highlights,
+  .ig-studio__tabs {
+    max-width: none;
+  }
+
+  .ig-studio__highlights {
+    padding-inline: 0;
+  }
 }
 
 .ig-st-more {
@@ -440,6 +452,12 @@ body.ig-studios-page[class*="navigation-"] #main-outlet {
 @media (width >= 768px) {
   html:has(> body.ig-studios-page) {
     overflow: hidden;
+  }
+
+  // the list sits right against the rail / the client's sidebar (no
+  // 32px gutter between them)
+  body.ig-studios-page #main-outlet-wrapper {
+    column-gap: 0 !important;
   }
 }
 
