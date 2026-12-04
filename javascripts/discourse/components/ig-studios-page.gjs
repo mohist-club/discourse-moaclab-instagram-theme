@@ -12,7 +12,7 @@ import { NotificationLevels } from "discourse/lib/notification-levels";
 import DiscourseURL from "discourse/lib/url";
 import Category from "discourse/models/category";
 import { i18n } from "discourse-i18n";
-import { studiosParentId } from "../lib/ig-studios";
+import { studiosParentId, takePendingStudio } from "../lib/ig-studios";
 import { studioLinks, webUrl, worksTagExists } from "./ig-studio-header";
 
 // The studios page (instagram_studios_page), on the studio parent's
@@ -129,7 +129,13 @@ export default class IgStudiosPage extends Component {
 
   constructor() {
     super(...arguments);
-    this.router.on("routeDidChange", this, this.syncFromUrl);
+    // 我的关注 from the rail (the router drops ?studio=)
+    const pending = takePendingStudio();
+    if (pending) {
+      this.sel = pending;
+      this.writeUrl(pending);
+    }
+    window.addEventListener("ig:studios-pick", this.onRailPick);
     const tag = this.worksTag;
     if (tag) {
       worksTagExists(tag).then((exists) => {
@@ -145,20 +151,25 @@ export default class IgStudiosPage extends Component {
 
   willDestroy() {
     super.willDestroy(...arguments);
-    this.router.off("routeDidChange", this, this.syncFromUrl);
+    window.removeEventListener("ig:studios-pick", this.onRailPick);
   }
 
-  // the rail's 我的关注 / 工作室 links land here with or without ?studio
-  syncFromUrl() {
-    if (!this.show) {
-      return;
+  // a rail link to this page while on it (ig-navigation.js)
+  onRailPick = (event) => {
+    if (this.show) {
+      this.pick(event.detail || "all");
     }
-    const next = queryStudio() || "all";
-    if (next !== this.sel) {
-      this.sel = next;
-      this.tab = "latest";
-      this.load();
+  };
+
+  writeUrl(key) {
+    const url = new URL(window.location.href);
+    if (key === "all") {
+      url.searchParams.delete("studio");
+    } else {
+      url.searchParams.set("studio", key);
     }
+    window.history.replaceState(window.history.state, "", url.href);
+    window.dispatchEvent(new CustomEvent("ig:rail-sync"));
   }
 
   get parentId() {
@@ -470,14 +481,7 @@ export default class IgStudiosPage extends Component {
     }
     this.sel = key;
     this.tab = "latest";
-    const url = new URL(window.location.href);
-    if (key === "all") {
-      url.searchParams.delete("studio");
-    } else {
-      url.searchParams.set("studio", key);
-    }
-    window.history.replaceState(window.history.state, "", url.href);
-    window.dispatchEvent(new CustomEvent("ig:rail-sync"));
+    this.writeUrl(key);
     window.scrollTo({ top: 0 });
     this.load();
   }

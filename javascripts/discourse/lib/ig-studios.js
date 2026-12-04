@@ -21,3 +21,18 @@ export function isStudiosPath(pathname = window.location.pathname) {
   const path = studiosPath();
   return !!path && pathname.replace(/\/$/, "") === path;
 }
+
+// A rail link to the studios page with ?studio= (我的关注): Discourse's
+// router drops query params it doesn't know, so the pick rides along here
+// and the page reads it once (components/ig-studios-page.gjs).
+let pendingStudio = null;
+
+export function setPendingStudio(key) {
+  pendingStudio = key || null;
+}
+
+export function takePendingStudio() {
+  const key = pendingStudio;
+  pendingStudio = null;
+  return key;
+}
