@@ -5,6 +5,7 @@ import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
 import { htmlSafe } from "@ember/template";
+import { modifier } from "ember-modifier";
 import bodyClass from "discourse/helpers/body-class";
 import { ajax } from "discourse/lib/ajax";
 import { popupAjaxError } from "discourse/lib/ajax-error";
@@ -30,6 +31,9 @@ import IgStudioHeader from "./ig-studio-header";
 //   热门 / 关于
 //   grid: 3 columns of 3:4 tiles, 1px gaps, the topic's image (else its
 //   title); on 全部 / 我的关注 a tile carries its studio's logo
+// On desktop the page itself does not scroll: the list and the content
+// each scroll on their own, filling the window below the header / the
+// client's tab bar (fitHeight measures where the page starts).
 // Picking a row only swaps the content; the URL keeps ?studio=<slug>
 // (or following) so it can be shared and survives a reload. 768–1099px:
 // the list narrows to its logos; phones: the list is a row of logos.
@@ -453,6 +457,7 @@ export default class IgStudiosPage extends Component {
     this.sel = key;
     this.tab = "latest";
     this.writeUrl(key);
+    this.pane?.scrollTo({ top: 0 });
     window.scrollTo({ top: 0 });
     this.load();
   }
@@ -473,7 +478,7 @@ export default class IgStudiosPage extends Component {
   <template>
     {{#if this.show}}
       {{bodyClass "ig-studios-page"}}
-      <section class="ig-st">
+      <section class="ig-st" {{this.fitHeight}}>
         <nav class="ig-st__list" aria-label={{t "list_title"}}>
           <h2 class="ig-st__list-title">
             {{t "list_title"}}
@@ -540,87 +545,122 @@ export default class IgStudiosPage extends Component {
           {{/each}}
         </nav>
 
-        <div class="ig-st__main">
-          {{#each this.currentList key="id" as |category|}}
-            <IgStudioHeader
-              @category={{category}}
-              @embedded={{true}}
-              @tab={{this.headerTab}}
-              @onTab={{this.setHeaderTab}}
-            />
-          {{/each}}
+        <div class="ig-st__pane" {{this.setPane}}>
+          <div class="ig-st__main">
+            {{#each this.currentList key="id" as |category|}}
+              <IgStudioHeader
+                @category={{category}}
+                @embedded={{true}}
+                @tab={{this.headerTab}}
+                @onTab={{this.setHeaderTab}}
+              />
+            {{/each}}
 
-          {{#if this.tabs.length}}
-            <div class="ig-st-tabs" role="tablist">
-              {{#each this.tabs as |tab|}}
+            {{#if this.tabs.length}}
+              <div class="ig-st-tabs" role="tablist">
+                {{#each this.tabs as |tab|}}
+                  <button
+                    type="button"
+                    role="tab"
+                    class="ig-st-tab {{if tab.active 'is-active'}}"
+                    data-tab={{tab.key}}
+                    aria-selected={{if tab.active "true" "false"}}
+                    {{on "click" (fn this.setTab tab.key)}}
+                  >{{tab.label}}</button>
+                {{/each}}
+              </div>
+            {{else if this.onFollowing}}
+              <h1 class="ig-st__heading">{{t "following_title"}}</h1>
+            {{/if}}
+
+            {{#if this.onAbout}}
+              {{! the header shows the about topic }}
+            {{else if this.loading}}
+              <div class="ig-st-grid is-loading" aria-busy="true">
+                <span class="ig-st-tile ig-st-tile--ghost"></span>
+                <span class="ig-st-tile ig-st-tile--ghost"></span>
+                <span class="ig-st-tile ig-st-tile--ghost"></span>
+              </div>
+            {{else if this.empty}}
+              <p class="ig-st__empty">{{this.emptyText}}</p>
+            {{else}}
+              <div class="ig-st-grid">
+                {{#each this.tiles as |tile|}}
+                  <a
+                    class="ig-st-tile {{unless tile.image 'is-text'}}"
+                    href={{tile.url}}
+                    data-topic-id={{tile.id}}
+                  >
+                    {{#if tile.image}}
+                      <img
+                        src={{tile.image}}
+                        alt=""
+                        loading={{if tile.eager "eager" "lazy"}}
+                      />
+                    {{/if}}
+                    <span class="ig-st-tile__title">{{tile.title}}</span>
+                    {{#if tile.badge}}
+                      <img
+                        class="ig-st-tile__badge"
+                        src={{tile.badge}}
+                        alt=""
+                        loading="lazy"
+                      />
+                    {{else if tile.badgeLetter}}
+                      <span
+                        class="ig-st-tile__badge is-letter"
+                      >{{tile.badgeLetter}}</span>
+                    {{/if}}
+                  </a>
+                {{/each}}
+              </div>
+              {{#if this.moreUrl}}
                 <button
                   type="button"
-                  role="tab"
-                  class="ig-st-tab {{if tab.active 'is-active'}}"
-                  data-tab={{tab.key}}
-                  aria-selected={{if tab.active "true" "false"}}
-                  {{on "click" (fn this.setTab tab.key)}}
-                >{{tab.label}}</button>
-              {{/each}}
-            </div>
-          {{else if this.onFollowing}}
-            <h1 class="ig-st__heading">{{t "following_title"}}</h1>
-          {{/if}}
-
-          {{#if this.onAbout}}
-            {{! the header shows the about topic }}
-          {{else if this.loading}}
-            <div class="ig-st-grid is-loading" aria-busy="true">
-              <span class="ig-st-tile ig-st-tile--ghost"></span>
-              <span class="ig-st-tile ig-st-tile--ghost"></span>
-              <span class="ig-st-tile ig-st-tile--ghost"></span>
-            </div>
-          {{else if this.empty}}
-            <p class="ig-st__empty">{{this.emptyText}}</p>
-          {{else}}
-            <div class="ig-st-grid">
-              {{#each this.tiles as |tile|}}
-                <a
-                  class="ig-st-tile {{unless tile.image 'is-text'}}"
-                  href={{tile.url}}
-                  data-topic-id={{tile.id}}
-                >
-                  {{#if tile.image}}
-                    <img
-                      src={{tile.image}}
-                      alt=""
-                      loading={{if tile.eager "eager" "lazy"}}
-                    />
-                  {{/if}}
-                  <span class="ig-st-tile__title">{{tile.title}}</span>
-                  {{#if tile.badge}}
-                    <img
-                      class="ig-st-tile__badge"
-                      src={{tile.badge}}
-                      alt=""
-                      loading="lazy"
-                    />
-                  {{else if tile.badgeLetter}}
-                    <span
-                      class="ig-st-tile__badge is-letter"
-                    >{{tile.badgeLetter}}</span>
-                  {{/if}}
-                </a>
-              {{/each}}
-            </div>
-            {{#if this.moreUrl}}
-              <button
-                type="button"
-                class="ig-st-more"
-                disabled={{this.loadingMore}}
-                {{on "click" this.loadMore}}
-              >{{t "load_more"}}</button>
+                  class="ig-st-more"
+                  disabled={{this.loadingMore}}
+                  {{on "click" this.loadMore}}
+                >{{t "load_more"}}</button>
+              {{/if}}
             {{/if}}
-          {{/if}}
+          </div>
         </div>
       </section>
     {{/if}}
   </template>
 
   isSel = (key) => this.sel === key;
+
+  pane = null;
+
+  // the two columns fill the window from where the page starts down
+  fitHeight = modifier((element) => {
+    const fit = () => {
+      if (window.innerWidth < 768) {
+        element.style.removeProperty("--ig-st-height");
+        return;
+      }
+      const top = element.getBoundingClientRect().top + window.scrollY;
+      element.style.setProperty(
+        "--ig-st-height",
+        `${Math.max(320, Math.round(window.innerHeight - top))}px`
+      );
+    };
+    const frame = requestAnimationFrame(fit);
+    fit();
+    window.addEventListener("resize", fit);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", fit);
+    };
+  });
+
+  setPane = modifier((element) => {
+    this.pane = element;
+    return () => {
+      if (this.pane === element) {
+        this.pane = null;
+      }
+    };
+  });
 }
