@@ -1,200 +1,297 @@
 // =========================================================
-// The studios page (instagram_studios_page), laid out as the studio
-// pages and /custom-services:
-//   the studio pages' column (1176px, 20px padding, as explore.scss)
-//   profile header on the shared standard (--ig-profile-*): 164px story
-//   ring | 24px bold title, counts, label, one line, link; 680px wide;
-//   two 44px buttons; sticky 784px icon-only tabs (labels kept for
-//   screen readers and the tooltip)
-//   sections: 24px light heading + grey line, count on the right
-//   featured: a large card (380px wide image) | two rows (180px + text)
-//   grid: 3 columns, 40px / 24px apart; logo tiles: 5 columns
-//   card: square image, 18px radius (newest post, else the logo on
-//   white) with the logo as a 40px badge · outlined bold #tags ·
-//   20px name · clock + "updated … ago"
-//   hover: the card sits on a cream panel, 24px radius, 10px around
-// The native list below the outlet is hidden; its load-more sentinel
-// stays so lazily loaded categories still arrive.
+// The studios page (instagram_studios_page): two columns beside the
+// site's sidebar (the rail on the web, the client's sidebar in the
+// desktop app):
+//   list: 352px, its own scroll, sticky under the header / the client's
+//   tab bar (--header-offset); 24px title, then 72px rows with a 56px
+//   logo, the name (bold with news) and one grey line; the current row
+//   on a grey panel; a blue dot for new or unread topics
+//   content: max 816px, centred, 32px padding; a studio's compact
+//   header (86px story ring, 22px name, counts, description, two 40px
+//   buttons + 40px Discord / website), text tabs, then 3 columns of 3:4
+//   tiles with 1px gaps (outer corners 4px)
+// 768–1099px: the list keeps only the logos (88px); phones: the list is
+// a row of logos above the grid.
 // Markup: components/ig-studios-page.gjs
 // =========================================================
-body.ig-studios-page #main-outlet {
+body.ig-studios-page #main-outlet,
+body.ig-studios-page[class*="navigation-"] #main-outlet {
   box-sizing: border-box;
   width: 100%;
-  max-width: calc(var(--ig-grid-width) + 40px);
-  margin: 0 auto;
-  padding-inline: 20px;
+  max-width: none;
+  margin: 0;
+  padding: 0;
 
   .category-heading,
   .list-controls,
-  .ig-sp ~ :not(:has(.load-more-sentinel)),
-  .ig-sp
+  .ig-st ~ :not(:has(.load-more-sentinel)),
+  .ig-st
     ~ :has(.load-more-sentinel)
     > :not(.load-more-sentinel, .loading-container) {
     display: none;
   }
 }
 
-// beat the feed's 630px, unpadded discovery column (same specificity,
-// imported later)
-body.ig-studios-page[class*="navigation-"] #main-outlet {
-  width: 100%;
-  max-width: calc(var(--ig-grid-width) + 40px);
-  margin: 0 auto;
-  padding-inline: 20px;
-}
-
-.ig-sp {
-  padding: 0 0 64px;
+.ig-st {
+  display: grid;
+  grid-template-columns: 352px minmax(0, 1fr);
+  min-height: calc(100dvh - var(--header-offset, 0px));
   color: var(--ig-ink);
+  font-family: var(--ig-font);
   font-size: 14px;
   line-height: 18px;
 
   h1,
   h2,
-  p,
-  ul {
+  p {
     margin: 0;
     padding: 0;
   }
-}
 
-// ---- profile header (as the studio pages and /custom-services) ----
-.ig-sp__hd {
-  display: grid;
-  grid-template-columns: var(--ig-profile-ring) minmax(0, 1fr);
-  gap: 0 var(--ig-profile-info-gap);
-  max-width: var(--ig-profile-width);
-  margin: 0 auto;
-  padding-top: 36px;
-}
-
-.ig-sp__ring {
-  grid-row: 1 / span 2;
-  box-sizing: border-box;
-  width: var(--ig-profile-ring);
-  height: var(--ig-profile-ring);
-  margin-top: 6px;
-  padding: 3px;
-  border-radius: 50%;
-  background: var(--ig-story-ring);
-}
-
-// logos are drawn for a light background
-.ig-sp__avatar {
-  display: grid;
-  place-items: center;
-  box-sizing: border-box;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  border: 3.5px solid var(--ig-page);
-  border-radius: 50%;
-  background: #fff;
-
-  img {
-    width: 70%;
-    height: 70%;
-    object-fit: contain;
+  a {
+    color: inherit;
+    text-decoration: none;
   }
 }
 
-.ig-sp__info,
-.ig-sp__more {
-  grid-column: 2;
-  min-width: 0;
+// ---- list ----
+.ig-st__list {
+  position: sticky;
+  top: var(--header-offset, 0);
+  box-sizing: border-box;
+  height: calc(100dvh - var(--header-offset, 0px));
+  padding: 0 0 24px;
+  overflow-y: auto;
+  border-right: 1px solid var(--ig-border);
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
-.ig-sp h1 {
-  color: var(--ig-ink);
-  font-size: var(--ig-profile-name);
+.ig-st__list-title {
+  padding: 24px 24px 8px;
+  font-size: 20px;
   font-weight: 700;
-  line-height: 30px;
+  line-height: 26px;
 }
 
-.ig-sp__stats {
+.ig-st__sep {
+  height: 1px;
+  margin: 8px 24px;
+  background: var(--ig-border);
+}
+
+.ig-st-row {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  margin-top: 14px !important;
-  list-style: none;
-  font-size: 16px;
-  line-height: 20px;
-
-  li {
-    margin: 0;
-  }
-
-  b {
-    margin-right: 2px;
-    font-weight: 600;
-  }
-}
-
-.ig-sp__label {
-  margin-top: 18px !important;
-  color: var(--ig-muted);
-  font-size: 15px;
-  line-height: 20px;
-}
-
-.ig-sp__bio {
-  margin-top: 6px !important;
-  font-size: 14px;
-  line-height: 18px;
-}
-
-body.ig-studios-page .ig-sp a.ig-sp__link {
-  display: inline-flex;
+  gap: 12px;
   align-items: center;
-  gap: 6px;
-  margin-top: 8px;
-  color: var(--ig-ink);
-  font-size: 14px;
-  font-weight: 600;
+  height: 72px;
+  padding: 0 24px;
 
   &:hover {
-    text-decoration: underline;
+    background: var(--ig-hover);
+  }
+
+  &.is-active,
+  &.is-active:hover {
+    background: var(--ig-btn-secondary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--ig-ink);
+    outline-offset: -2px;
   }
 }
 
-.ig-sp__link-icon {
-  flex: 0 0 16px;
-  width: 16px;
-  height: 16px;
-  background: currentcolor;
-  mask: url($ig-link) center / 16px 16px no-repeat;
-}
-
-.ig-sp__actions {
+.ig-st-row__text {
   display: flex;
-  gap: var(--ig-profile-btn-gap);
-  max-width: var(--ig-profile-width);
-  margin: 30px auto 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
-.ig-sp__btn {
-  display: inline-flex;
-  flex: 1 1 0;
+.ig-st-row__name {
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+
+  .has-news & {
+    font-weight: 700;
+  }
+}
+
+.ig-st-row__meta {
+  overflow: hidden;
+  color: var(--ig-muted);
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ig-st-row__dot {
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ig-btn-primary);
+}
+
+// ---- logos ----
+.ig-st-av {
+  display: flex;
+  flex: 0 0 56px;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border: 1px solid var(--ig-border);
+  border-radius: 50%;
+  background: #fff;
+  color: #0c1014;
+  font-size: 20px;
+  font-weight: 700;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  &.is-letter {
+    background: var(--ig-btn-secondary);
+    color: var(--ig-ink);
+  }
+
+  // 全部: four quarters; 我的关注: the rail's glyph
+  &--all {
+    background: conic-gradient(
+      #0c1014 0 25%,
+      #d9e6f2 0 50%,
+      #2b2f36 0 75%,
+      #e8e2d6 0
+    );
+  }
+
+  &--following {
+    background: var(--ig-btn-secondary);
+
+    &::before {
+      width: 24px;
+      height: 24px;
+      background: var(--ig-ink);
+      content: "";
+      mask: url($ig-following) center / contain no-repeat;
+    }
+  }
+
+  &--big {
+    flex-basis: 80px;
+    width: 80px;
+    height: 80px;
+    border: 3px solid var(--secondary);
+    font-size: 30px;
+  }
+}
+
+// ---- content ----
+.ig-st__main {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 8px 32px 64px;
+}
+
+.ig-st-hd {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  padding: 24px 0;
+}
+
+.ig-st-hd__ring {
+  display: flex;
+  flex: 0 0 86px;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 86px;
+  height: 86px;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--ig-border);
+
+  &.is-new {
+    background: var(--ig-story-ring);
+  }
+}
+
+.ig-st-hd__info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
   min-width: 0;
-  height: var(--ig-profile-btn-height);
+}
+
+.ig-st-hd__title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+
+  h1 {
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 28px;
+  }
+}
+
+.ig-st-hd__enter {
+  color: var(--ig-btn-primary) !important;
+  font-weight: 600;
+}
+
+.ig-st-hd__bio {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ig-muted);
+  line-height: 21px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.ig-st-hd__actions {
+  display: flex;
+  gap: 8px;
+  padding-bottom: 24px;
+}
+
+.ig-st-btn {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 40px;
   padding: 0 16px;
   border: 0;
-  border-radius: var(--ig-profile-btn-radius);
+  border-radius: 8px;
   font-family: inherit;
   font-size: 14px;
   font-weight: 600;
-  white-space: nowrap;
   cursor: pointer;
 
   &--primary {
     background: var(--ig-btn-primary);
     color: #fff;
-
-    &:hover {
-      filter: brightness(0.92);
-    }
   }
 
   &--grey {
@@ -206,61 +303,111 @@ body.ig-studios-page .ig-sp a.ig-sp__link {
     }
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--ig-ink);
-    outline-offset: 2px;
+  &--icon {
+    flex: 0 0 40px;
+    padding: 0;
+    background: var(--ig-btn-secondary);
+
+    &::before {
+      width: 18px;
+      height: 18px;
+      background: var(--ig-ink);
+      content: "";
+      mask: center / contain no-repeat;
+    }
+
+    &:hover {
+      background: var(--ig-btn-secondary-hover);
+    }
+  }
+
+  &--discord::before {
+    mask-image: url($ig-chat);
+  }
+
+  &--web::before {
+    mask-image: url($ig-globe);
+  }
+
+  &:disabled {
+    opacity: 0.6;
   }
 }
 
-// ---- tabs: icons only, 784px, the current one ink with a 64 × 2px
-// underline on a 1px line as wide as the content (as the studio pages) ----
-.ig-sp__tabs {
-  position: sticky;
-  top: var(--header-offset, 0);
-  z-index: 3;
-  display: flex;
-  justify-content: center;
-  margin-top: 34px;
-  border-bottom: 1px solid var(--ig-border);
-  background: var(--ig-page);
+.ig-st__heading {
+  padding: 24px 0 16px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 26px;
 }
 
-.ig-sp__tab {
-  position: relative;
-  display: grid;
-  flex: 1 1 0;
-  place-items: center;
-  max-width: calc(var(--ig-tabs-width) / 3);
-  height: var(--ig-tabs-height);
-  padding: 0;
+.ig-st-tabs {
+  display: flex;
+  gap: 48px;
+  justify-content: center;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--ig-border);
+
+  &--studio {
+    margin-bottom: 0;
+    border-top: 1px solid var(--ig-border);
+    border-bottom: 0;
+  }
+}
+
+.ig-st-tab {
+  height: 52px;
+  margin-bottom: -1px;
+  padding: 0 4px;
   border: 0;
+  border-bottom: 2px solid transparent;
   background: none;
   color: var(--ig-tab-muted);
   font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
 
-  &::after {
-    content: "";
-    position: absolute;
-    bottom: 0;
-    left: 50%;
-    width: var(--ig-tab-underline);
-    max-width: 80%;
-    height: 2px;
-    background: transparent;
-    transform: translateX(-50%);
-  }
-
-  &:hover {
-    color: var(--ig-ink);
-  }
-
   &.is-active {
+    border-bottom-color: var(--ig-ink);
     color: var(--ig-ink);
+  }
 
-    &::after {
-      background: var(--ig-ink);
+  .ig-st-tabs--studio & {
+    margin: -1px 0 0;
+    border-top: 1px solid transparent;
+    border-bottom: 0;
+
+    &.is-active {
+      border-top-color: var(--ig-ink);
     }
+  }
+}
+
+.ig-st-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ig-grid-gap);
+  overflow: hidden;
+  border-radius: var(--ig-grid-radius);
+}
+
+.ig-st-tile {
+  position: relative;
+  display: block;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: var(--ig-btn-secondary);
+
+  > img:first-child {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  &--ghost {
+    animation: ig-st-pulse 1.2s ease-in-out infinite alternate;
   }
 
   &:focus-visible {
@@ -269,502 +416,259 @@ body.ig-studios-page .ig-sp a.ig-sp__link {
   }
 }
 
-// the label stays for screen readers; the button's title is the tooltip
-.ig-sp__tab-label {
+// the title: on hover over an image, always on a text tile
+.ig-st-tile__title {
   position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
+  inset: auto 0 0;
+  display: -webkit-box;
+  box-sizing: border-box;
+  max-height: 100%;
+  padding: 40px 12px 12px;
   overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
+  background: linear-gradient(transparent, rgb(0 0 0 / 60%));
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  opacity: 0;
+  transition: opacity 0.15s;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
 
-.ig-sp__tab-icon {
-  width: var(--ig-tab-icon);
-  height: var(--ig-tab-icon);
-  background: currentcolor;
-  mask-position: center;
-  mask-repeat: no-repeat;
-  mask-size: contain;
-
-  &--recent {
-    mask-image: url($ig-grid);
+  .ig-st-tile:hover &,
+  .ig-st-tile:focus-visible & {
+    opacity: 1;
   }
 
-  &--all {
-    mask-image: url($ig-menu);
-  }
-
-  &--following {
-    mask-image: url($ig-heart);
-  }
-}
-
-// ---- sections ----
-.ig-sp__sec {
-  padding-top: 40px;
-}
-
-.ig-sp__sec-hd {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 24px;
-
-  h2 {
+  .ig-st-tile.is-text & {
+    inset: 0;
+    display: flex;
+    align-items: center;
+    padding: 16px;
+    background: none;
     color: var(--ig-ink);
-    font-size: 24px;
-    font-weight: 400;
-    line-height: 30px;
-    letter-spacing: -0.3px;
-  }
-
-  p {
-    margin-top: 4px;
-    color: var(--ig-muted);
-    font-size: 14px;
+    font-size: 15px;
+    line-height: 21px;
+    opacity: 1;
   }
 }
 
-.ig-sp__count {
-  color: var(--ig-muted);
-  font-size: 14px;
-  white-space: nowrap;
+.ig-st-tile__badge {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #fff;
+  color: #0c1014;
+  font-size: 11px;
+  font-weight: 700;
+  object-fit: contain;
+
+  .ig-st-tile.is-text & {
+    display: none;
+  }
 }
 
-.ig-sp__empty {
-  padding: 40px 0;
+.ig-st__empty,
+.ig-st-about {
+  padding: 48px 0;
   color: var(--ig-muted);
   text-align: center;
 }
 
-// ---- featured: one large card, two rows beside it ----
-.ig-sp__feat {
-  display: grid;
-  grid-template-columns: 1.25fr 1fr;
-  gap: 32px;
-  margin-bottom: 40px;
-}
-
-.ig-sp__feat-side {
+.ig-st-about {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-}
+  gap: 16px;
+  align-items: center;
+  max-width: 600px;
+  margin: 0 auto;
+  color: var(--ig-ink);
+  line-height: 22px;
+  text-align: left;
 
-// ---- grid ----
-.ig-sp__grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 40px 24px;
-}
-
-// ---- compact logo tiles ----
-.ig-sp__minis {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 28px 16px;
-}
-
-.ig-sp-mini {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  margin: -8px;
-  padding: 8px;
-  border-radius: 20px;
-  transition: background-color 0.2s;
-
-  &:hover,
-  &:focus-visible {
-    background: var(--ig-hover-panel);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--ig-ink);
-    outline-offset: 2px;
+  a {
+    color: var(--ig-btn-primary) !important;
+    font-weight: 600;
   }
 }
 
-.ig-sp-mini__logo {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 1;
-  border-radius: 18px;
-  background: #fff;
-  box-shadow: inset 0 0 0 1px var(--ig-border);
+.ig-st-more {
+  display: block;
+  height: 36px;
+  margin: 24px auto 0;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--ig-btn-secondary);
+  color: var(--ig-ink);
+  font-family: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
 
-  img {
-    width: 50%;
-    height: 50%;
-    object-fit: contain;
+@keyframes ig-st-pulse {
+  to {
+    opacity: 0.5;
+  }
+}
+
+// ---- narrow desktop: logos only ----
+@media (width >= 768px) and (width < 1100px) {
+  .ig-st {
+    grid-template-columns: 88px minmax(0, 1fr);
   }
 
-  &.is-letter {
-    background: var(--ig-ink);
-    box-shadow: none;
-    color: var(--ig-page);
-    font-size: 36px;
+  .ig-st__list-title,
+  .ig-st-row__text,
+  .ig-st__sep {
+    display: none;
+  }
+
+  .ig-st-row {
+    position: relative;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .ig-st-row__dot {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+  }
+
+  .ig-st__list {
+    padding-top: 12px;
+  }
+}
+
+// ---- phones: a row of logos above the grid ----
+@media (width < 768px) {
+  .ig-st {
+    display: block;
+    min-height: 0;
+  }
+
+  .ig-st__list {
+    position: static;
+    display: flex;
+    gap: 14px;
+    height: auto;
+    padding: 12px 16px;
+    overflow: auto hidden;
+    border-right: 0;
+    border-bottom: 1px solid var(--ig-border);
+  }
+
+  .ig-st__list-title,
+  .ig-st__sep,
+  .ig-st-row__meta,
+  .ig-st-row__dot {
+    display: none;
+  }
+
+  .ig-st-row {
+    flex: 0 0 66px;
+    flex-direction: column;
+    gap: 6px;
+    width: 66px;
+    height: auto;
+    padding: 0;
+
+    &:hover,
+    &.is-active,
+    &.is-active:hover {
+      background: none;
+    }
+
+    &.is-active .ig-st-av {
+      box-shadow:
+        0 0 0 2px var(--secondary),
+        0 0 0 4px var(--ig-ink);
+    }
+  }
+
+  .ig-st-row__text {
+    align-items: center;
+    width: 100%;
+  }
+
+  .ig-st-row__name {
+    max-width: 100%;
+    font-size: 12px;
+    font-weight: 400;
+  }
+
+  .ig-st-row.is-active .ig-st-row__name {
     font-weight: 700;
   }
-}
 
-.ig-sp-mini__name {
-  overflow: hidden;
-  margin-top: 10px;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 20px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ig-sp-mini__sub {
-  margin-top: 2px;
-  color: var(--ig-muted);
-  font-size: 12px;
-  line-height: 16px;
-}
-
-// ---- card ----
-.ig-sp-card {
-  display: block;
-  min-width: 0;
-  margin: -10px;
-  padding: 10px;
-  border-radius: 24px;
-  color: var(--ig-ink);
-  transition: background-color 0.2s;
-
-  &:hover,
-  &:focus-visible {
-    background: var(--ig-hover-panel);
-    color: var(--ig-ink);
+  .ig-st-av {
+    flex-basis: 60px;
+    width: 60px;
+    height: 60px;
+    margin-top: 4px;
   }
 
-  &:focus-visible {
-    outline: 2px solid var(--ig-ink);
-    outline-offset: 2px;
-  }
-}
-
-// ink in every link state: Discourse's link colours (blue, the visited
-// colour, the theme's blue hover) must not reach the cards
-body.ig-studios-page .ig-sp a.ig-sp-card,
-body.ig-studios-page .ig-sp a.ig-sp-mini {
-  &,
-  &:visited,
-  &:hover,
-  &:focus,
-  &:active {
-    color: var(--ig-ink);
-    text-decoration: none;
-  }
-}
-
-.ig-sp-card__media {
-  position: relative;
-  display: block;
-  aspect-ratio: 1;
-  overflow: hidden;
-  border-radius: 18px;
-  background: var(--ig-field);
-
-  // the logo on white (logos are drawn for a light background)
-  &.is-logo {
-    background: #fff;
-    box-shadow: inset 0 0 0 1px var(--ig-border);
+  .ig-st__main {
+    padding: 0 0 32px;
   }
 
-  &.is-letter {
-    display: grid;
-    place-items: center;
-    background: var(--ig-ink);
-  }
-}
-
-.ig-sp-card__img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.ig-sp-card__logo {
-  position: absolute;
-  inset: 0;
-  width: 42%;
-  height: 42%;
-  margin: auto;
-  object-fit: contain;
-}
-
-.ig-sp-card__badge {
-  position: absolute;
-  bottom: 12px;
-  left: 12px;
-  box-sizing: border-box;
-  width: 40px;
-  height: 40px;
-  padding: 5px;
-  border-radius: 50%;
-  background: #fff;
-  object-fit: contain;
-}
-
-.ig-sp-card__letter {
-  color: var(--ig-page);
-  font-size: 64px;
-  font-weight: 700;
-}
-
-.ig-sp-card__text {
-  display: block;
-}
-
-.ig-sp-card__tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 16px 0 10px;
-}
-
-// outlined, bold, condensed where the system has a narrow face
-.ig-sp-tag {
-  display: inline-flex;
-  align-items: center;
-  height: 26px;
-  padding: 0 8px;
-  border: 1.5px solid var(--ig-ink);
-  border-radius: 8px;
-  font-family:
-    "Arial Narrow", "Roboto Condensed", "Helvetica Neue", var(--ig-font);
-  font-size: 13px;
-  font-weight: 800;
-  font-stretch: condensed;
-  line-height: 1;
-  letter-spacing: -0.2px;
-  text-transform: uppercase;
-}
-
-.ig-sp-card__name {
-  display: -webkit-box;
-  overflow: hidden;
-  font-size: 20px;
-  font-weight: 400;
-  line-height: 1.3;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-}
-
-.ig-sp-card__date {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin-top: 12px;
-  font-size: 13px;
-}
-
-.ig-sp-card__clock {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  background: currentcolor;
-  mask: url($ig-clock) center / contain no-repeat;
-}
-
-.ig-sp-card__sub {
-  display: block;
-  margin-top: 6px;
-  color: var(--ig-muted);
-  font-size: 14px;
-  line-height: 18px;
-}
-
-// the large card: a wide image, as /custom-services
-.ig-sp-card--big {
-  .ig-sp-card__media {
-    aspect-ratio: auto;
-    height: 380px;
-  }
-
-  .ig-sp-card__name {
-    font-size: 24px;
-  }
-}
-
-// beside the large card: image left, text right
-.ig-sp-card--row {
-  display: grid;
-  grid-template-columns: 180px minmax(0, 1fr);
-  gap: 24px;
-  align-items: start;
-
-  .ig-sp-card__tags {
-    margin-top: 0;
-  }
-}
-
-// ---- phones and narrow windows ----
-@media (width < 768px) {
-  // the mobile shell (mobile-shell.scss, imported later) takes the
-  // discovery column edge to edge; the studios page keeps 16px sides
-  body.ig-studios-page #main-outlet,
-  body.ig-studios-page[class*="navigation-"] #main-outlet,
-  body.ig-studios-page.ig-mobile-shell:not(
-      .admin-interface
-    )[class*="navigation-"]:not([class*="archetype-"])
-    #main-outlet {
+  .ig-st-hd,
+  .ig-st-hd__actions,
+  .ig-st__heading,
+  .ig-st-about {
     padding-inline: 16px;
   }
 
-  .ig-sp {
-    padding-bottom: 40px;
-  }
-
-  .ig-sp__hd {
-    grid-template-columns: 86px minmax(0, 1fr);
+  .ig-st-hd {
     gap: 16px;
-    align-items: center;
-    padding-top: 16px;
+    padding-block: 16px;
   }
 
-  .ig-sp__ring {
-    grid-row: auto;
-    width: 86px;
-    height: 86px;
-    margin: 0;
-    padding: 2px;
+  .ig-st-hd__ring {
+    flex-basis: 66px;
+    width: 66px;
+    height: 66px;
   }
 
-  .ig-sp__avatar {
-    border-width: 2.5px;
+  .ig-st-av--big {
+    flex-basis: 60px;
+    width: 60px;
+    height: 60px;
+    margin-top: 0;
+    font-size: 22px;
   }
 
-  .ig-sp__more {
-    grid-column: 1 / -1;
+  .ig-st-tabs {
+    gap: 32px;
   }
 
-  .ig-sp h1 {
-    font-size: 20px;
-    line-height: 26px;
+  .ig-st-grid {
+    border-radius: 0;
   }
 
-  .ig-sp__stats {
-    gap: 2px 12px;
-    margin-top: 6px !important;
-    font-size: 14px;
-  }
+  .ig-st-tile__title {
+    display: none;
 
-  .ig-sp__label {
-    margin-top: 0 !important;
-    font-size: 14px;
-  }
-
-  .ig-sp__bio,
-  body.ig-studios-page .ig-sp a.ig-sp__link {
-    font-size: 14px;
-  }
-
-  .ig-sp__actions {
-    margin-top: 16px;
-  }
-
-  .ig-sp__btn {
-    height: 36px;
-    padding: 0 10px;
-    font-size: 14px;
-  }
-
-  .ig-sp__tabs {
-    margin: 20px -16px 0;
-  }
-
-  .ig-sp__tab {
-    max-width: none;
-
-    &::after {
-      width: 48px;
+    .ig-st-tile.is-text & {
+      display: flex;
+      font-size: 12px;
+      line-height: 16px;
     }
   }
 
-  .ig-sp__sec {
-    padding-top: 28px;
-  }
-
-  .ig-sp__sec-hd {
-    margin-bottom: 16px;
-
-    h2 {
-      font-size: 20px;
-      line-height: 26px;
-    }
-  }
-
-  .ig-sp__feat {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-    margin-bottom: 28px;
-  }
-
-  .ig-sp__feat-side {
-    gap: 24px;
-  }
-
-  .ig-sp-card--big .ig-sp-card__media {
-    height: auto;
-    aspect-ratio: 4 / 3;
-  }
-
-  .ig-sp-card--row {
-    grid-template-columns: 112px minmax(0, 1fr);
-    gap: 14px;
-  }
-
-  .ig-sp__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 24px 12px;
-  }
-
-  .ig-sp-card {
-    margin: -6px;
-    padding: 6px;
-    border-radius: 16px;
-  }
-
-  .ig-sp-card__media {
-    border-radius: 12px;
-  }
-
-  .ig-sp-card__badge {
-    bottom: 8px;
-    left: 8px;
-    width: 30px;
-    height: 30px;
-    padding: 4px;
-  }
-
-  .ig-sp-card__tags {
-    margin: 12px 0 8px;
-  }
-
-  .ig-sp-card__name,
-  .ig-sp-card--big .ig-sp-card__name {
-    font-size: 17px;
-  }
-
-  .ig-sp__minis {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 20px 10px;
-  }
-
-  .ig-sp-mini__logo {
-    border-radius: 12px;
-  }
-
-  .ig-sp-mini__name {
-    font-size: 13px;
+  .ig-st-tile__badge {
+    bottom: 6px;
+    left: 6px;
+    width: 22px;
+    height: 22px;
   }
 }

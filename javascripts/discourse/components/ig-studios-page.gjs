@@ -4,37 +4,42 @@ import { fn } from "@ember/helper";
 import { on } from "@ember/modifier";
 import { action } from "@ember/object";
 import { service } from "@ember/service";
+import { htmlSafe } from "@ember/template";
 import bodyClass from "discourse/helpers/body-class";
+import { ajax } from "discourse/lib/ajax";
+import { popupAjaxError } from "discourse/lib/ajax-error";
 import { NotificationLevels } from "discourse/lib/notification-levels";
 import DiscourseURL from "discourse/lib/url";
 import Category from "discourse/models/category";
 import { i18n } from "discourse-i18n";
 import { studiosParentId } from "../lib/ig-studios";
+import { studioLinks, webUrl, worksTagExists } from "./ig-studio-header";
 
-// The studios page (instagram_studios_page) in the layout of the studio
-// pages and /custom-services:
-//   profile header: the parent's logo in a story ring | title, counts
-//   (studios · posts · following), label, one line, link to the parent;
-//   New post / Suggest a studio
-//   tabs: Recent · All A–Z · Following (signed in)
-//   Recent: studios with posts, newest first — one large card and two
-//   rows beside it, then a 3-column grid of square cards; then the studios
-//   without posts as a compact logo grid
-//   All: every studio as a logo tile, by name
-//   Following: the followed studios as cards
-// A card: square image (the newest featured post's, else the logo on
-// white) with the logo as a badge · #N posts / #following tags · name ·
-// clock + "updated … ago". Hovering a card lays it on a cream panel.
-// Rendered in core's above-discovery-categories outlet on the studio
-// parent's subcategories page; all studios come with that page (each with
-// its featured topics), so nothing else is fetched. Images load lazily.
+// The studios page (instagram_studios_page), on the studio parent's
+// subcategories page (/c/keyboards/13/subcategories), in two columns
+// beside the site's own sidebar:
+//   list (352px, scrolls on its own, sticky under the header / the
+//   desktop client's tab bar): 全部, 我的关注 (signed in), then every
+//   studio, the most recently updated first, studios without posts last;
+//   a blue dot marks new or unread topics
+//   content: 全部 → the parent's latest topics (studios included), tabs
+//   最新 / 热门, no header; 我的关注 → the latest topics of the followed
+//   categories, merged; a studio → a compact header (logo in a story
+//   ring, name, 进入主页 to its own page, counts, description, 关注 /
+//   发帖, Discord / website) and tabs 帖子 / 作品 / 热门 / 关于
+//   grid: 3 columns of 3:4 tiles, 1px gaps, the topic's image (else its
+//   title); on 全部 / 我的关注 a tile carries its studio's logo
+// Picking a row only swaps the content; the URL keeps ?studio=<slug>
+// (or following) so it can be shared and survives a reload. 768–1099px:
+// the list narrows to its logos; phones: the list is a row of logos.
 
-const FEATURED = 3;
 const DAY = 24 * 60 * 60 * 1000;
 const FOLLOWING = [
   NotificationLevels.WATCHING,
   NotificationLevels.WATCHING_FIRST_POST,
 ];
+const FOLLOWING_MAX = 8; // categories fetched for 我的关注
+const FOLLOWING_TOPICS = 30;
 
 function t(key, options) {
   return i18n(themePrefix(`ig.studios.${key}`), options);
@@ -48,12 +53,14 @@ function imageOf(topic, size) {
   return fit?.url || topic.image_url || null;
 }
 
+function timeOf(topic) {
+  return Date.parse(
+    topic.bumped_at || topic.last_posted_at || topic.created_at
+  );
+}
+
 function lastUpdate(topics) {
-  const times = topics
-    .map((topic) =>
-      Date.parse(topic.bumped_at || topic.last_posted_at || topic.created_at)
-    )
-    .filter((time) => !isNaN(time));
+  const times = (topics || []).map(timeOf).filter((time) => !isNaN(time));
   return times.length ? Math.max(...times) : null;
 }
 
@@ -74,102 +81,85 @@ function updatedLabel(time) {
   return t("updated_years", { count: Math.floor(days / 365) });
 }
 
-// the description's first sentence, for the large card
-function firstSentence(text) {
-  const line = (text || "").split(/[。\n]|\. /)[0].trim();
-  return line ? `${line}${/[　-鿿]/.test(line) ? "。" : "."}` : null;
+function logoOf(category) {
+  return (
+    category?.uploaded_logo?.url || category?.uploaded_logo_dark?.url || null
+  );
 }
 
-const StudioCard = <template>
-  <a
-    class="ig-sp-card
-      {{if @row 'ig-sp-card--row'}}
-      {{if @big 'ig-sp-card--big'}}"
-    href={{@studio.url}}
-  >
-    <span
-      class="ig-sp-card__media
-        {{unless @studio.image (if @studio.logo 'is-logo' 'is-letter')}}"
-    >
-      {{#if @studio.image}}
-        <img
-          class="ig-sp-card__img"
-          src={{if @big @studio.imageBig @studio.image}}
-          alt=""
-          loading={{if @eager "eager" "lazy"}}
-          fetchpriority={{if @eager "high"}}
-        />
-        {{#if @studio.logo}}
-          <img
-            class="ig-sp-card__badge"
-            src={{@studio.logo}}
-            alt=""
-            loading="lazy"
-          />
-        {{/if}}
-      {{else if @studio.logo}}
-        <img
-          class="ig-sp-card__logo"
-          src={{@studio.logo}}
-          alt=""
-          loading="lazy"
-        />
-      {{else}}
-        <span class="ig-sp-card__letter">{{@studio.letter}}</span>
-      {{/if}}
-    </span>
-    <span class="ig-sp-card__text">
-      <span class="ig-sp-card__tags">
-        <span class="ig-sp-tag">{{@studio.postsTag}}</span>
-        {{#if @studio.followingTag}}
-          <span class="ig-sp-tag">{{@studio.followingTag}}</span>
-        {{/if}}
-      </span>
-      <span class="ig-sp-card__name">{{@studio.name}}</span>
-      {{#if @big}}
-        {{#if @studio.summary}}
-          <span class="ig-sp-card__sub">{{@studio.summary}}</span>
-        {{/if}}
-      {{/if}}
-      <span class="ig-sp-card__date">
-        <span class="ig-sp-card__clock" aria-hidden="true"></span>
-        {{@studio.updated}}
-      </span>
-    </span>
-  </a>
-</template>;
+function hasNews(category) {
+  try {
+    return (category.newTopics || 0) + (category.unreadTopics || 0) > 0;
+  } catch {
+    return false;
+  }
+}
 
-// a compact logo tile: studios without posts, and the A–Z list
-const StudioTile = <template>
-  <a class="ig-sp-mini" href={{@studio.url}}>
-    <span class="ig-sp-mini__logo {{unless @studio.logo 'is-letter'}}">
-      {{#if @studio.logo}}
-        <img src={{@studio.logo}} alt="" loading="lazy" />
-      {{else}}
-        {{@studio.letter}}
-      {{/if}}
-    </span>
-    <span class="ig-sp-mini__name">{{@studio.name}}</span>
-    <span class="ig-sp-mini__sub">{{@studio.tileLine}}</span>
-  </a>
-</template>;
+function queryStudio() {
+  return new URLSearchParams(window.location.search).get("studio") || "";
+}
 
-const SectionHead = <template>
-  <div class="ig-sp__sec-hd">
-    <div>
-      <h2>{{@title}}</h2>
-      <p>{{@sub}}</p>
-    </div>
-    <span class="ig-sp__count">{{@count}}</span>
-  </div>
+const Avatar = <template>
+  <span class="ig-st-av {{unless @logo 'is-letter'}} {{@extra}}">
+    {{#if @logo}}
+      <img src={{@logo}} alt="" loading="lazy" />
+    {{else}}
+      {{@letter}}
+    {{/if}}
+  </span>
 </template>;
 
 export default class IgStudiosPage extends Component {
   @service router;
   @service currentUser;
   @service composer;
+  @service site;
 
-  @tracked tab = "recent";
+  @tracked sel = queryStudio() || "all";
+  @tracked tab = "latest";
+  @tracked topics = [];
+  @tracked loading = false;
+  @tracked moreUrl = null;
+  @tracked loadingMore = false;
+  @tracked worksAvailable = false;
+  @tracked levels = {};
+  @tracked busy = false;
+
+  token = 0;
+
+  constructor() {
+    super(...arguments);
+    this.router.on("routeDidChange", this, this.syncFromUrl);
+    const tag = this.worksTag;
+    if (tag) {
+      worksTagExists(tag).then((exists) => {
+        if (!this.isDestroying && !this.isDestroyed) {
+          this.worksAvailable = exists;
+        }
+      });
+    }
+    if (this.show) {
+      this.load();
+    }
+  }
+
+  willDestroy() {
+    super.willDestroy(...arguments);
+    this.router.off("routeDidChange", this, this.syncFromUrl);
+  }
+
+  // the rail's 我的关注 / 工作室 links land here with or without ?studio
+  syncFromUrl() {
+    if (!this.show) {
+      return;
+    }
+    const next = queryStudio() || "all";
+    if (next !== this.sel) {
+      this.sel = next;
+      this.tab = "latest";
+      this.load();
+    }
+  }
 
   get parentId() {
     return studiosParentId();
@@ -195,135 +185,336 @@ export default class IgStudiosPage extends Component {
     );
   }
 
-  // cached: rebuilt only when the categories change
+  get selfPath() {
+    return window.location.pathname;
+  }
+
+  get followingPath() {
+    return `${window.location.pathname}?studio=following`;
+  }
+
+  get worksTag() {
+    return String(settings.instagram_studio_works_tag || "").trim();
+  }
+
+  // every studio: the page's categories (with their featured topics) plus
+  // any the page has not loaded yet; newest first, studios without posts
+  // last
   @cached
   get studios() {
-    return this.categories.map((c, index) => {
-      const topics = c.topics || c.featuredTopics || [];
-      const cover = topics.find((topic) => imageOf(topic, 0));
+    const seen = new Set();
+    const all = [];
+    const add = (c, topics) => {
+      if (!c || seen.has(c.id)) {
+        return;
+      }
+      seen.add(c.id);
       const time = lastUpdate(topics);
-      const posts = c.topic_count || 0;
-      return {
-        index,
-        time,
-        posts,
-        url: c.url,
+      all.push({ category: c, time, index: all.length });
+    };
+    this.categories.forEach((c) => add(c, c.topics || c.featuredTopics));
+    (this.site.categories || [])
+      .filter((c) => c.parent_category_id === this.parentId)
+      .forEach((c) => add(c, []));
+    return all
+      .sort(
+        (a, b) =>
+          (b.time || 0) - (a.time || 0) ||
+          (b.category.topic_count || 0) - (a.category.topic_count || 0) ||
+          a.index - b.index
+      )
+      .map(({ category: c, time }) => ({
+        id: c.id,
+        key: c.slug || String(c.id),
+        category: c,
         name: c.name || "",
-        letter: (c.name || "·").trim().charAt(0),
-        logo: c.uploaded_logo?.url || c.uploaded_logo_dark?.url || null,
-        image: cover ? imageOf(cover, 600) : null,
-        imageBig: cover ? imageOf(cover, 1080) : null,
-        summary: firstSentence(c.description_text),
-        postsTag: t("posts", { count: posts }),
-        following: FOLLOWING.includes(c.notification_level),
-        followingTag: FOLLOWING.includes(c.notification_level)
-          ? t("following")
-          : null,
-        updated: updatedLabel(time),
-        tileLine: time ? t("tile_posts", { count: posts }) : t("waiting"),
+        letter: (c.name || "·").trim().charAt(0).toUpperCase(),
+        logo: logoOf(c),
+        news: hasNews(c),
+        meta: c.topic_count
+          ? `${t("posts_line", { count: c.topic_count })} · ${updatedLabel(time)}`
+          : t("no_posts"),
+      }));
+  }
+
+  get current() {
+    if (this.sel === "all" || this.sel === "following") {
+      return null;
+    }
+    return this.studios.find((s) => s.key === this.sel) || null;
+  }
+
+  get onAll() {
+    return this.sel === "all" || (!this.onFollowing && !this.current);
+  }
+
+  get onFollowing() {
+    return this.sel === "following" && !!this.currentUser;
+  }
+
+  get followedCategories() {
+    return (this.site.categories || []).filter((c) =>
+      FOLLOWING.includes(c.notification_level)
+    );
+  }
+
+  get allLine() {
+    return t("all_line", { count: this.studios.length });
+  }
+
+  get followingLine() {
+    return t("following_line", { count: this.followedCategories.length });
+  }
+
+  get tabs() {
+    const list = this.current
+      ? [
+          ["latest", t("tab_posts")],
+          ...(this.worksTag && this.worksAvailable
+            ? [["works", t("tab_works")]]
+            : []),
+          ["top", t("tab_top")],
+          ["about", t("tab_about")],
+        ]
+      : this.onFollowing
+        ? []
+        : [
+            ["latest", t("tab_latest")],
+            ["top", t("tab_top")],
+          ];
+    return list.map(([key, label]) => ({
+      key,
+      label,
+      active: this.tab === key,
+    }));
+  }
+
+  get onAbout() {
+    return !!this.current && this.tab === "about";
+  }
+
+  // ---- loading ----
+  listUrl() {
+    const base = this.current ? this.current.category.url : this.parent?.url;
+    if (!base) {
+      return null;
+    }
+    if (this.tab === "top") {
+      return `${base}/l/top.json?period=all`;
+    }
+    if (this.tab === "works" && this.current) {
+      return `/tags${base}/${encodeURIComponent(this.worksTag)}.json`;
+    }
+    return `${base}/l/latest.json`;
+  }
+
+  async load() {
+    const token = ++this.token;
+    this.moreUrl = null;
+    if (this.onAbout) {
+      this.topics = [];
+      this.loading = false;
+      return;
+    }
+    this.loading = true;
+    try {
+      let topics = [];
+      let more = null;
+      if (this.onFollowing) {
+        const cats = this.followedCategories.slice(0, FOLLOWING_MAX);
+        const lists = await Promise.all(
+          cats.map((c) =>
+            ajax(`${c.url}/l/latest.json`)
+              .then((r) => r?.topic_list?.topics || [])
+              .catch(() => [])
+          )
+        );
+        const seen = new Set();
+        topics = lists
+          .flat()
+          .filter((topic) => !seen.has(topic.id) && seen.add(topic.id))
+          .sort((a, b) => timeOf(b) - timeOf(a))
+          .slice(0, FOLLOWING_TOPICS);
+      } else {
+        const url = this.listUrl();
+        if (url) {
+          const result = await ajax(url);
+          topics = result?.topic_list?.topics || [];
+          more = result?.topic_list?.more_topics_url || null;
+        }
+      }
+      if (token === this.token) {
+        this.topics = this.withoutAbout(topics);
+        this.moreUrl = more;
+      }
+    } catch (error) {
+      if (token === this.token) {
+        this.topics = [];
+        popupAjaxError(error);
+      }
+    } finally {
+      if (token === this.token) {
+        this.loading = false;
+      }
+    }
+  }
+
+  // the "About the … category" topics stay out of the grid
+  withoutAbout(topics) {
+    const aboutIds = new Set(
+      (this.site.categories || [])
+        .map((c) => String(c.topic_url || "").match(/\/(\d+)\/?$/)?.[1])
+        .filter(Boolean)
+        .map(Number)
+    );
+    return topics.filter((topic) => !aboutIds.has(topic.id));
+  }
+
+  @action
+  async loadMore() {
+    if (!this.moreUrl || this.loadingMore) {
+      return;
+    }
+    const token = this.token;
+    this.loadingMore = true;
+    try {
+      const url = this.moreUrl.replace(
+        /^(\/[^?]+?)(\.json)?(\?|$)/,
+        "$1.json$3"
+      );
+      const result = await ajax(url);
+      if (token === this.token) {
+        this.topics = [
+          ...this.topics,
+          ...this.withoutAbout(result?.topic_list?.topics || []),
+        ];
+        this.moreUrl = result?.topic_list?.more_topics_url || null;
+      }
+    } catch (error) {
+      popupAjaxError(error);
+    } finally {
+      this.loadingMore = false;
+    }
+  }
+
+  // ---- grid ----
+  get tiles() {
+    const byId = new Map(this.studios.map((s) => [s.id, s]));
+    const badges = !this.current;
+    return this.topics.map((topic, index) => {
+      const studio = badges ? byId.get(topic.category_id) : null;
+      return {
+        id: topic.id,
+        title: topic.fancy_title
+          ? htmlSafe(topic.fancy_title)
+          : topic.title || "",
+        url: `/t/${topic.slug || "topic"}/${topic.id}`,
+        image: imageOf(topic, 400),
+        eager: index < 6,
+        badge: studio?.logo || null,
+        badgeLetter: studio && !studio.logo ? studio.letter : null,
       };
     });
   }
 
-  // studios with posts, newest first
-  get posted() {
-    return this.studios
-      .filter((s) => s.time)
-      .sort((a, b) => b.time - a.time || a.index - b.index);
+  get empty() {
+    return !this.loading && !this.onAbout && this.topics.length === 0;
   }
 
-  // studios without posts, in Discourse's order
-  get waiting() {
-    return this.studios.filter((s) => !s.time);
+  get emptyText() {
+    if (this.onFollowing) {
+      return this.followedCategories.length ? t("empty") : t("following_none");
+    }
+    return t("empty");
   }
 
-  get byName() {
-    return [...this.studios].sort((a, b) => a.name.localeCompare(b.name));
+  // ---- studio header ----
+  get studioStats() {
+    const c = this.current?.category;
+    if (!c) {
+      return "";
+    }
+    return t("stats", {
+      posts: c.topic_count || 0,
+      replies: Math.max((c.post_count || 0) - (c.topic_count || 0), 0),
+    });
   }
 
-  get followed() {
-    return this.posted.concat(this.waiting).filter((s) => s.following);
+  get studioBio() {
+    return this.current?.category?.description_text || "";
   }
 
-  get hasFeatured() {
-    return this.posted.length > FEATURED;
+  get following() {
+    const c = this.current?.category;
+    if (!c) {
+      return false;
+    }
+    const level = this.levels[c.id] ?? c.notification_level;
+    return FOLLOWING.includes(level);
   }
 
-  get main() {
-    return this.posted[0];
+  get links() {
+    const entry = this.current ? studioLinks(this.current.id) : null;
+    return {
+      discord: webUrl(entry?.discord),
+      website: webUrl(entry?.website),
+    };
   }
 
-  get side() {
-    return this.posted.slice(1, FEATURED);
-  }
-
-  get grid() {
-    return this.hasFeatured ? this.posted.slice(FEATURED) : this.posted;
-  }
-
-  get totalPosts() {
-    return this.studios.reduce((sum, s) => sum + s.posts, 0);
-  }
-
-  get parentName() {
-    return this.parent?.name || "";
-  }
-
-  get parentLogo() {
-    return (
-      this.parent?.uploaded_logo?.url ||
-      this.parent?.uploaded_logo_dark?.url ||
-      null
-    );
-  }
-
-  get parentUrl() {
-    return this.parent?.url || null;
-  }
-
-  get onRecent() {
-    return this.tab === "recent";
-  }
-
-  get onAll() {
-    return this.tab === "all";
-  }
-
-  get onFollowing() {
-    return this.tab === "following";
-  }
-
-  get label() {
-    return t("label", { parent: this.parentName });
-  }
-
-  get allPostsLabel() {
-    return t("all_posts", { parent: this.parentName });
-  }
-
-  count(n) {
-    return t("count", { count: n });
-  }
-
-  get recentCount() {
-    return this.count(this.posted.length);
-  }
-
-  get waitingCount() {
-    return this.count(this.waiting.length);
-  }
-
-  get allCount() {
-    return this.count(this.studios.length);
-  }
-
-  get followedCount() {
-    return this.count(this.followed.length);
+  // ---- actions ----
+  @action
+  pick(key, event) {
+    event?.preventDefault();
+    if (key === this.sel) {
+      return;
+    }
+    this.sel = key;
+    this.tab = "latest";
+    const url = new URL(window.location.href);
+    if (key === "all") {
+      url.searchParams.delete("studio");
+    } else {
+      url.searchParams.set("studio", key);
+    }
+    window.history.replaceState(window.history.state, "", url.href);
+    window.dispatchEvent(new CustomEvent("ig:rail-sync"));
+    window.scrollTo({ top: 0 });
+    this.load();
   }
 
   @action
-  setTab(tab) {
-    this.tab = tab;
+  setTab(key) {
+    if (key !== this.tab) {
+      this.tab = key;
+      this.load();
+    }
+  }
+
+  @action
+  async toggleFollow() {
+    const c = this.current?.category;
+    if (!c) {
+      return;
+    }
+    if (!this.currentUser) {
+      DiscourseURL.routeTo("/login");
+      return;
+    }
+    if (this.busy) {
+      return;
+    }
+    const level = this.following
+      ? NotificationLevels.REGULAR
+      : NotificationLevels.WATCHING_FIRST_POST;
+    this.busy = true;
+    try {
+      await c.setNotification(level);
+      this.levels = { ...this.levels, [c.id]: level };
+    } catch (error) {
+      popupAjaxError(error);
+    } finally {
+      this.busy = false;
+    }
   }
 
   @action
@@ -332,198 +523,207 @@ export default class IgStudiosPage extends Component {
       DiscourseURL.routeTo("/login");
       return;
     }
-    this.composer.openNewTopic({});
-  }
-
-  @action
-  suggest() {
-    if (!this.currentUser) {
-      DiscourseURL.routeTo("/login");
-      return;
-    }
-    this.composer.openNewTopic({
-      category: this.parent,
-      title: t("suggest_title"),
-    });
+    this.composer.openNewTopic({ category: this.current?.category });
   }
 
   <template>
     {{#if this.show}}
       {{bodyClass "ig-studios-page"}}
-      <section class="ig-sp">
-        <header class="ig-sp__hd">
-          <div class="ig-sp__ring">
-            <div class="ig-sp__avatar">
-              {{#if this.parentLogo}}
-                <img src={{this.parentLogo}} alt="" />
-              {{/if}}
-            </div>
-          </div>
-          <div class="ig-sp__info">
-            <h1>{{t "title"}}</h1>
-            <ul class="ig-sp__stats">
-              <li><b>{{this.studios.length}}</b> {{t "stat_studios"}}</li>
-              <li><b>{{this.totalPosts}}</b> {{t "stat_posts"}}</li>
-              {{#if this.currentUser}}
-                <li><b>{{this.followed.length}}</b> {{t "stat_following"}}</li>
-              {{/if}}
-            </ul>
-          </div>
-          <div class="ig-sp__more">
-            {{#if this.parentName}}
-              <p class="ig-sp__label">{{this.label}}</p>
-            {{/if}}
-            <p class="ig-sp__bio">{{t "bio"}}</p>
-            {{#if this.parentUrl}}
-              <a class="ig-sp__link" href={{this.parentUrl}}>
-                <span class="ig-sp__link-icon" aria-hidden="true"></span>
-                {{this.allPostsLabel}}
-              </a>
-            {{/if}}
-          </div>
-        </header>
-
-        <div class="ig-sp__actions">
-          <button
-            type="button"
-            class="ig-sp__btn ig-sp__btn--primary"
-            {{on "click" this.newPost}}
-          >{{t "new_post"}}</button>
-          {{#if this.parent}}
-            <button
-              type="button"
-              class="ig-sp__btn ig-sp__btn--grey"
-              {{on "click" this.suggest}}
-            >{{t "suggest"}}</button>
-          {{/if}}
-        </div>
-
-        <nav class="ig-sp__tabs">
-          <button
-            type="button"
-            class="ig-sp__tab {{if this.onRecent 'is-active'}}"
-            data-tab="recent"
-            title={{t "tab_recent"}}
-            aria-pressed={{if this.onRecent "true" "false"}}
-            {{on "click" (fn this.setTab "recent")}}
+      <section class="ig-st">
+        <nav class="ig-st__list" aria-label={{t "list_title"}}>
+          <h2 class="ig-st__list-title">{{t "list_title"}}</h2>
+          <a
+            href={{this.selfPath}}
+            class="ig-st-row ig-st-row--all {{if this.onAll 'is-active'}}"
+            aria-current={{if this.onAll "page"}}
+            {{on "click" (fn this.pick "all")}}
           >
-            <span
-              class="ig-sp__tab-icon ig-sp__tab-icon--recent"
-              aria-hidden="true"
-            ></span>
-            <span class="ig-sp__tab-label">{{t "tab_recent"}}</span>
-          </button>
-          <button
-            type="button"
-            class="ig-sp__tab {{if this.onAll 'is-active'}}"
-            data-tab="all"
-            title={{t "tab_all"}}
-            aria-pressed={{if this.onAll "true" "false"}}
-            {{on "click" (fn this.setTab "all")}}
-          >
-            <span
-              class="ig-sp__tab-icon ig-sp__tab-icon--all"
-              aria-hidden="true"
-            ></span>
-            <span class="ig-sp__tab-label">{{t "tab_all"}}</span>
-          </button>
+            <span class="ig-st-av ig-st-av--all" aria-hidden="true"></span>
+            <span class="ig-st-row__text">
+              <span class="ig-st-row__name">{{t "all"}}</span>
+              <span class="ig-st-row__meta">{{this.allLine}}</span>
+            </span>
+          </a>
           {{#if this.currentUser}}
-            <button
-              type="button"
-              class="ig-sp__tab {{if this.onFollowing 'is-active'}}"
-              data-tab="following"
-              title={{t "tab_following"}}
-              aria-pressed={{if this.onFollowing "true" "false"}}
-              {{on "click" (fn this.setTab "following")}}
+            <a
+              href={{this.followingPath}}
+              class="ig-st-row ig-st-row--following
+                {{if this.onFollowing 'is-active'}}"
+              aria-current={{if this.onFollowing "page"}}
+              {{on "click" (fn this.pick "following")}}
             >
               <span
-                class="ig-sp__tab-icon ig-sp__tab-icon--following"
+                class="ig-st-av ig-st-av--following"
                 aria-hidden="true"
               ></span>
-              <span class="ig-sp__tab-label">{{t "tab_following"}}</span>
-            </button>
+              <span class="ig-st-row__text">
+                <span class="ig-st-row__name">{{t "following_title"}}</span>
+                <span class="ig-st-row__meta">{{this.followingLine}}</span>
+              </span>
+            </a>
           {{/if}}
+          <div class="ig-st__sep" role="separator"></div>
+          {{#each this.studios as |studio|}}
+            <a
+              href={{studio.category.url}}
+              class="ig-st-row
+                {{if studio.news 'has-news'}}
+                {{if (this.isSel studio.key) 'is-active'}}"
+              data-studio={{studio.key}}
+              title={{studio.name}}
+              {{on "click" (fn this.pick studio.key)}}
+            >
+              <Avatar @logo={{studio.logo}} @letter={{studio.letter}} />
+              <span class="ig-st-row__text">
+                <span class="ig-st-row__name">{{studio.name}}</span>
+                <span class="ig-st-row__meta">{{studio.meta}}</span>
+              </span>
+              {{#if studio.news}}
+                <span class="ig-st-row__dot" aria-label={{t "news"}}></span>
+              {{/if}}
+            </a>
+          {{/each}}
         </nav>
 
-        {{#if this.onRecent}}
-          {{#if this.posted.length}}
-            <section class="ig-sp__sec ig-sp__sec--recent">
-              <SectionHead
-                @title={{t "recent_title"}}
-                @sub={{t "recent_sub"}}
-                @count={{this.recentCount}}
-              />
-              {{#if this.hasFeatured}}
-                <div class="ig-sp__feat">
-                  <StudioCard
-                    @studio={{this.main}}
-                    @big={{true}}
-                    @eager={{true}}
-                  />
-                  <div class="ig-sp__feat-side">
-                    {{#each this.side as |studio|}}
-                      <StudioCard
-                        @studio={{studio}}
-                        @row={{true}}
-                        @eager={{true}}
-                      />
-                    {{/each}}
-                  </div>
+        <div class="ig-st__main">
+          {{#if this.current}}
+            <header class="ig-st-hd">
+              <span class="ig-st-hd__ring {{if this.current.news 'is-new'}}">
+                <Avatar
+                  @logo={{this.current.logo}}
+                  @letter={{this.current.letter}}
+                  @extra="ig-st-av--big"
+                />
+              </span>
+              <div class="ig-st-hd__info">
+                <div class="ig-st-hd__title">
+                  <h1>{{this.current.name}}</h1>
+                  <a
+                    class="ig-st-hd__enter"
+                    href={{this.current.category.url}}
+                  >{{t "enter"}}</a>
                 </div>
+                <p class="ig-st-hd__stats">{{this.studioStats}}</p>
+                {{#if this.studioBio}}
+                  <p class="ig-st-hd__bio">{{this.studioBio}}</p>
+                {{/if}}
+              </div>
+            </header>
+            <div class="ig-st-hd__actions">
+              <button
+                type="button"
+                class="ig-st-btn
+                  {{if this.following 'ig-st-btn--grey' 'ig-st-btn--primary'}}"
+                disabled={{this.busy}}
+                {{on "click" this.toggleFollow}}
+              >{{if this.following (t "followed") (t "follow")}}</button>
+              <button
+                type="button"
+                class="ig-st-btn ig-st-btn--grey"
+                {{on "click" this.newPost}}
+              >{{t "post"}}</button>
+              {{#if this.links.discord}}
+                <a
+                  class="ig-st-btn ig-st-btn--icon ig-st-btn--discord"
+                  href={{this.links.discord}}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Discord"
+                  aria-label="Discord"
+                ></a>
               {{/if}}
-              <div class="ig-sp__grid">
-                {{#each this.grid as |studio|}}
-                  <StudioCard @studio={{studio}} />
-                {{/each}}
-              </div>
-            </section>
+              {{#if this.links.website}}
+                <a
+                  class="ig-st-btn ig-st-btn--icon ig-st-btn--web"
+                  href={{this.links.website}}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={{t "website"}}
+                  aria-label={{t "website"}}
+                ></a>
+              {{/if}}
+            </div>
           {{/if}}
-          {{#if this.waiting.length}}
-            <section class="ig-sp__sec ig-sp__sec--waiting">
-              <SectionHead
-                @title={{t "waiting_title"}}
-                @sub={{t "waiting_sub"}}
-                @count={{this.waitingCount}}
-              />
-              <div class="ig-sp__minis">
-                {{#each this.waiting as |studio|}}
-                  <StudioTile @studio={{studio}} />
-                {{/each}}
-              </div>
-            </section>
-          {{/if}}
-        {{else if this.onAll}}
-          <section class="ig-sp__sec ig-sp__sec--all">
-            <SectionHead
-              @title={{t "all_title"}}
-              @sub={{t "all_sub"}}
-              @count={{this.allCount}}
-            />
-            <div class="ig-sp__minis">
-              {{#each this.byName as |studio|}}
-                <StudioTile @studio={{studio}} />
+
+          {{#if this.tabs.length}}
+            <div
+              class="ig-st-tabs {{if this.current 'ig-st-tabs--studio'}}"
+              role="tablist"
+            >
+              {{#each this.tabs as |tab|}}
+                <button
+                  type="button"
+                  role="tab"
+                  class="ig-st-tab {{if tab.active 'is-active'}}"
+                  data-tab={{tab.key}}
+                  aria-selected={{if tab.active "true" "false"}}
+                  {{on "click" (fn this.setTab tab.key)}}
+                >{{tab.label}}</button>
               {{/each}}
             </div>
-          </section>
-        {{else}}
-          <section class="ig-sp__sec ig-sp__sec--following">
-            <SectionHead
-              @title={{t "following_title"}}
-              @sub={{t "following_sub"}}
-              @count={{this.followedCount}}
-            />
-            {{#if this.followed.length}}
-              <div class="ig-sp__grid">
-                {{#each this.followed as |studio|}}
-                  <StudioCard @studio={{studio}} />
-                {{/each}}
-              </div>
-            {{else}}
-              <p class="ig-sp__empty">{{t "following_empty"}}</p>
+          {{else}}
+            <h1 class="ig-st__heading">{{t "following_title"}}</h1>
+          {{/if}}
+
+          {{#if this.onAbout}}
+            <div class="ig-st-about">
+              {{#if this.studioBio}}
+                <p>{{this.studioBio}}</p>
+              {{/if}}
+              <a href={{this.current.category.url}}>{{t "enter"}}</a>
+            </div>
+          {{else if this.loading}}
+            <div class="ig-st-grid is-loading" aria-busy="true">
+              <span class="ig-st-tile ig-st-tile--ghost"></span>
+              <span class="ig-st-tile ig-st-tile--ghost"></span>
+              <span class="ig-st-tile ig-st-tile--ghost"></span>
+            </div>
+          {{else if this.empty}}
+            <p class="ig-st__empty">{{this.emptyText}}</p>
+          {{else}}
+            <div class="ig-st-grid">
+              {{#each this.tiles as |tile|}}
+                <a
+                  class="ig-st-tile {{unless tile.image 'is-text'}}"
+                  href={{tile.url}}
+                  data-topic-id={{tile.id}}
+                >
+                  {{#if tile.image}}
+                    <img
+                      src={{tile.image}}
+                      alt=""
+                      loading={{if tile.eager "eager" "lazy"}}
+                    />
+                  {{/if}}
+                  <span class="ig-st-tile__title">{{tile.title}}</span>
+                  {{#if tile.badge}}
+                    <img
+                      class="ig-st-tile__badge"
+                      src={{tile.badge}}
+                      alt=""
+                      loading="lazy"
+                    />
+                  {{else if tile.badgeLetter}}
+                    <span
+                      class="ig-st-tile__badge is-letter"
+                    >{{tile.badgeLetter}}</span>
+                  {{/if}}
+                </a>
+              {{/each}}
+            </div>
+            {{#if this.moreUrl}}
+              <button
+                type="button"
+                class="ig-st-more"
+                disabled={{this.loadingMore}}
+                {{on "click" this.loadMore}}
+              >{{t "load_more"}}</button>
             {{/if}}
-          </section>
-        {{/if}}
+          {{/if}}
+        </div>
       </section>
     {{/if}}
   </template>
+
+  isSel = (key) => this.sel === key;
 }
