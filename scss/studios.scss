@@ -21,6 +21,7 @@ body.ig-studios-page[class*="navigation-"] #main-outlet {
   max-width: none;
   margin: 0;
   padding: 0;
+  padding-top: 0 !important;
 
   .category-heading,
   .list-controls,
@@ -35,7 +36,10 @@ body.ig-studios-page[class*="navigation-"] #main-outlet {
 .ig-st {
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr);
-  min-height: calc(100dvh - var(--header-offset, 0px));
+
+  // the list and the content scroll on their own; the page does not
+  height: var(--ig-st-height, calc(100dvh - var(--header-offset, 0px)));
+  overflow: hidden;
   color: var(--ig-ink);
   font-family: var(--ig-font);
   font-size: 14px;
@@ -56,10 +60,8 @@ body.ig-studios-page[class*="navigation-"] #main-outlet {
 
 // ---- list ----
 .ig-st__list {
-  position: sticky;
-  top: var(--header-offset, 0);
   box-sizing: border-box;
-  height: calc(100dvh - var(--header-offset, 0px));
+  height: 100%;
   padding: 0 6px 16px;
   overflow-y: auto;
   border-right: 1px solid var(--ig-border);
@@ -232,6 +234,13 @@ body.ig-studios-page[class*="navigation-"] #main-outlet {
 }
 
 // ---- content ----
+.ig-st__pane {
+  height: 100%;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .ig-st__main {
   box-sizing: border-box;
   width: 100%;
@@ -428,14 +437,25 @@ body.ig-studios-page[class*="navigation-"] #main-outlet {
 }
 
 // ---- phones: a row of logos above the content ----
+@media (width >= 768px) {
+  html:has(> body.ig-studios-page) {
+    overflow: hidden;
+  }
+}
+
 @media (width < 768px) {
   .ig-st {
     display: block;
-    min-height: 0;
+    height: auto;
+    overflow: visible;
+  }
+
+  .ig-st__pane {
+    height: auto;
+    overflow: visible;
   }
 
   .ig-st__list {
-    position: static;
     display: flex;
     gap: 12px;
     height: auto;
