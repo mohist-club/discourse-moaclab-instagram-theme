@@ -207,8 +207,8 @@ instagram_cad_viewer:
 desktop_download_page:
   default: true
   description:
-    en: "A \"Desktop app\" link after About · Help at the bottom of the right column, leading to /download: the Moaclab desktop client's page (macOS / Windows downloads of the latest release, features, install notes). Off: no link."
-    zh_CN: "右侧栏底部「关于 · 帮助」后显示「下载客户端」，打开 /download 客户端介绍页（最新版本的 macOS / Windows 下载、功能、安装说明）。关闭则不显示入口。"
+    en: "A \"Desktop app\" link after About · Help at the bottom of the right column, leading to /download, the Moaclab desktop client's page (a Landing Pages page shown by the discourse-moaclab-tools plugin). Off: no link."
+    zh_CN: "右侧栏底部「关于 · 帮助」后显示「下载客户端」，打开 /download 客户端下载页（Landing Pages 页面，由 discourse-moaclab-tools 插件显示）。关闭则不显示入口。"
 
 desktop_app_mode:
   default: true
