@@ -310,12 +310,8 @@ RSpec.describe "Instagram theme", unless: MEASUREMENT_RUN do
     it "links to the desktop client's download page" do
       visit("/latest")
 
-      find(".ig-right__links a[href='/download']").click
-
-      expect(page).to have_current_path("/download")
-      expect(page).to have_css("body.ig-download-page .ig-download__hero")
-      expect(page).to have_css(".ig-download__actions .ig-download__btn", count: 2)
-      expect(page).to have_css(".ig-download__feature", count: 6)
+      # the page itself is a Landing Pages page behind discourse-moaclab-tools' route
+      expect(page).to have_css(".ig-right__links a[href='/download']")
     end
   end
 
